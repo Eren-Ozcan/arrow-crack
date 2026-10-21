@@ -184,7 +184,9 @@ Run from a clean checkout of `main`, with everything above green.
 1. Bump the version in `package.json` and the `versionCode` /
    `versionName` in `android/app/build.gradle`.
 2. `npm ci && npm test && npm run levels:validate`
-3. `npm run build && npx cap sync android`
+3. `npm run build:release && npx cap sync android` — the release mode is
+   what switches on the real ad units (`ADS.md` 4); a plain `build` ships
+   Google's test ads.
 4. `cd android && ./gradlew bundleRelease` — produces an `.aab`, which is
    what Play wants. APKs are for local device testing only.
 5. Install the release build on a real device and play the smoke path:

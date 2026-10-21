@@ -114,9 +114,8 @@ here from the start so the trigger is one single function with no back door.
 
 ### 2.0 What exists today
 
-The facade layer and every rule above it are written and tested; nothing
-native is wired yet, because the AdMob, RevenueCat and Firebase accounts in
-section 3 do not exist for this app.
+The facade layer and every rule above it are written and tested, and the
+AdMob driver is wired on Android. RevenueCat and Firebase are not wired yet.
 
 - `src/state/ad-state.ts` — the shared cooldown, its corrupt-stamp handling,
   and the per-attempt caps, as pure functions (`tests/ads.test.ts`).
@@ -124,6 +123,10 @@ section 3 do not exist for this app.
   than to a plugin. With no driver it answers `unavailable` to everything,
   which is what the browser, the tests and a player who refused consent all
   get, and the game flow is identical in every one of those cases.
+- `src/services/admob-driver.ts` — `AdMobDriver`, the `AdDriver` on a
+  device: consent, init, preloading and the plugin's show events
+  (`tests/admob-driver.test.ts`). Section 2.1 lists what the plugin does
+  that its docs do not say.
 - `src/services/iap.ts` — `IapService` over an `IapDriver`, same shape.
 - `src/services/analytics.ts` — the `TELEMETRY.md` 2.3 schema as a typed
   union, the consent gate and the 20-per-attempt `mistake` cap.
@@ -145,8 +148,9 @@ section 3 do not exist for this app.
   talk to — absent rather than present-and-disabled on the web and in a dev
   build, same convention as the rewarded rows on the fail screen.
 
-**What is left**, in order: the AdMob plugin driver and the console checklist
-in section 3; the RevenueCat driver and its products, including the hint pack
+**What is left**, in order: the open items of the console checklist in
+section 3, and a Settings row for `showPrivacyOptionsForm()` so a player in
+the EEA can change their consent later; the RevenueCat driver and its products, including the hint pack
 purchase trigger from the hint button (`PROGRESSION.md` 4.1/4.3 — the button
 currently only offers the balance or the rewarded ad, never the IAP) and the
 `iap` source of `hint_used` that comes with it; and the Firebase Analytics
@@ -157,14 +161,31 @@ driver. AdMob, RevenueCat and Firebase console setup was all done 2026-09-24
 ### 2.1 Module shape
 
 ```
-src/services/ads.ts     AdMob facade: consent, init, interstitial, rewarded
-src/services/iap.ts     RevenueCat facade: remove_ads, restore
-src/state/ad-state.ts   shared persistent cooldown + per-attempt cap counters
+src/services/ads.ts           ad facade: the rules, the lock, the timeout
+src/services/admob-driver.ts  the AdMob plugin behind AdDriver
+src/services/iap.ts           RevenueCat facade: remove_ads, restore
+src/state/ad-state.ts         shared persistent cooldown + per-attempt cap counters
 ```
 
-`ads.ts` no-ops on web/dev (`Capacitor.isNativePlatform()` is false), so the
-game flow is never blocked in the browser. The engine and the UI never
-import the AdMob SDK directly; they only call the facade.
+`main.ts` passes the driver only when `Capacitor.isNativePlatform()` is true,
+so on the web the facade has no driver and the game flow is never blocked.
+The engine and the UI never import the AdMob plugin; only the driver does.
+
+The driver is written against the plugin's Android source (7.2.0), since
+the plugin's docs leave out several behaviours:
+
+- `showInterstitial()` resolves as soon as the ad is handed to the SDK. The
+  driver waits for the `Dismissed` event instead.
+- `showRewardVideoAd()` resolves only when the reward is earned. An early
+  close never resolves it, so here too the driver waits for `Dismissed`. If
+  the reward arrives up to 500 ms after the close, it still counts.
+- The plugin keeps a single rewarded ad, not one per unit, so loads are
+  queued and the driver tracks which unit is loaded. The hint unit is
+  preloaded; another placement loads its own unit when the player taps it.
+- A shown ad stays in its slot and cannot be shown twice, so every show
+  loads the next ad in the background. The interstitial never waits for a
+  load: if no ad is ready when the player leaves the win screen, no ad is
+  shown that time.
 
 ### 2.2 Shared cooldown
 
@@ -186,7 +207,7 @@ timestamp; policy rule 5 asks for one shared stamp, so it is shared here.
 
 ### 2.3 App Open
 
-`@capacitor-community/admob` v8 exposes banner, interstitial, rewarded,
+`@capacitor-community/admob` (7.2.0 here) exposes banner, interstitial, rewarded,
 rewarded-interstitial and consent only — there is no App Open format.
 Policy rule 1 says an unsupported App Open means **no ad at all** in that
 slot, never an interstitial substitute. So Arrow Crack shows nothing on
@@ -297,7 +318,10 @@ Google auth — see `STUDIO.md`). Platform: Capacitor.
 
 ## 4. Test plan
 
-- Google test ad unit ids in debug builds; real ids only in release.
+- Google test ad units in every build except `npm run build:release`
+  (`.env.release` sets `VITE_ADS=live`). The driver passes `isTesting` to the
+  plugin, which swaps in Google's test units, so a debug build on the
+  studio's own phone never requests a live ad.
 - Verify: no ad on launch; no ad on foreground return; no ad on the
   out-of-hearts screen; no ad of any kind on the stuck panel; no ad before
   level 6; no second interstitial within 5 minutes, including across a full

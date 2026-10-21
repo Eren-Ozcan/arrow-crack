@@ -199,10 +199,8 @@ the spec for this milestone.
 
 **Started.** The facade layer, the frequency rules, the full event schema,
 the three rewarded placements and the Android back button are in and tested,
-and they no-op without a driver — see `ADS.md` 2.0 for what exists and what
-is left. Everything still open needs an account that does not exist yet
-(AdMob, RevenueCat, Firebase), so the remaining work begins with the console
-checklist in `ADS.md` 3 rather than in the code.
+and the AdMob driver is wired. RevenueCat and Firebase still have no driver.
+See `ADS.md` 2.0 for what exists and what is left.
 
 - `services/ads.ts`, `services/iap.ts`, `services/analytics.ts` facades,
   no-op in dev.
