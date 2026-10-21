@@ -1,4 +1,6 @@
 import "./styles.css";
+import { AdMob } from "@capacitor-community/admob";
+import { Capacitor } from "@capacitor/core";
 import { AudioEngine } from "./audio/engine";
 import { audioFocusBridge } from "./audio/focus-plugin";
 import { cuesFor, cuesForWin } from "./audio/script";
@@ -10,6 +12,8 @@ import { LEVEL_IDS, levelById, nextLevelId } from "./levels";
 import { watchBackButton } from "./platform/back";
 import { AdService } from "./services/ads";
 import type { AdResult, RewardedPlacement } from "./services/ads";
+import { AdMobDriver } from "./services/admob-driver";
+import type { AdMobLike } from "./services/admob-driver";
 import { Analytics } from "./services/analytics";
 import { IapService } from "./services/iap";
 import { BUDGETS } from "./solver";
@@ -54,10 +58,11 @@ const modals = new Modals();
 const store = new SaveStore();
 
 /**
- * Monetization and analytics (`ADS.md` 2.1, `TELEMETRY.md` 2.1). No driver is
- * passed, so on the web and in a dev build every one of these is inert: the
+ * Monetization and analytics (`ADS.md` 2.1, `TELEMETRY.md` 2.1). Drivers are
+ * passed only on a device, so on the web every one of these is inert: the
  * game runs the full flow with no ad, no store and no event, which is also
- * what a player who refuses consent gets.
+ * what a player who refuses consent gets. IAP and analytics have no driver
+ * yet.
  */
 const iap = new IapService({
   onPurchase: (result) =>
@@ -69,6 +74,11 @@ const iap = new IapService({
     }),
 });
 const ads = new AdService({
+  driver: Capacitor.isNativePlatform()
+    ? new AdMobDriver(AdMob as unknown as AdMobLike, {
+        live: import.meta.env.VITE_ADS === "live",
+      })
+    : null,
   storage: adStorage(),
   adsRemoved: () => iap.adsRemoved(),
   uiBusy: () => modals.isOpen || waitingToStart,
