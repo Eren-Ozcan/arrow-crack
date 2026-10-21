@@ -4,4 +4,6 @@
     <string name="title_activity_main">Arrow Crack</string>
     <string name="package_name">com.yilkgames.arrowcrack</string>
     <string name="custom_url_scheme">com.yilkgames.arrowcrack</string>
+    <!-- ADS.md 3. The SDK refuses to start without it. -->
+    <string name="admob_app_id">ca-app-pub-9709993577664180~8645080615</string>
 </resources>
