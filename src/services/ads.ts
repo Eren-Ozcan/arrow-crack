@@ -13,10 +13,9 @@ import {
 } from "@/state/ad-state";
 
 /**
- * The ads facade (`ADS.md` 2.1). Nothing outside this file imports an ad SDK,
- * and this file does not import one either: it talks to an `AdDriver`, which
- * is the native plugin on a device and nothing at all in the browser, in a
- * test and in the level tools. Ads are therefore never the reason a build
+ * The ads facade (`ADS.md` 2.1). This file does not import an ad SDK: it
+ * talks to an `AdDriver`, which is `AdMobDriver` on a device and nothing at
+ * all in the browser, in a test and in the level tools. Ads are therefore never the reason a build
  * cannot run, and every rule above them is testable without a network.
  *
  * The rules themselves are in `state/ad-state.ts`; this owns the calling — the
