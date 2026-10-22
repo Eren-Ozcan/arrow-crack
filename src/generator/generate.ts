@@ -95,7 +95,7 @@ export interface GenerateOptions {
 }
 
 /** Deterministic PRNG: one seed is one board, on every machine. */
-function mulberry32(seed: number): () => number {
+export function mulberry32(seed: number): () => number {
   let a = seed >>> 0;
   return () => {
     a = (a + 0x6d2b79f5) >>> 0;
@@ -123,7 +123,7 @@ interface Placed {
   special?: Special;
 }
 
-function laneCountOn(side: Side, cols: number, rows: number): number {
+export function laneCountOn(side: Side, cols: number, rows: number): number {
   return side === "top" || side === "bottom" ? cols : rows;
 }
 
@@ -141,7 +141,7 @@ function edgeCell(side: Side, lane: number, cols: number, rows: number): Cell {
 }
 
 /** Ids run a, b, ... z, aa, ab, ... so a board of any size still reads. */
-function arrowId(index: number): string {
+export function arrowId(index: number): string {
   let id = "";
   let value = index;
   do {
