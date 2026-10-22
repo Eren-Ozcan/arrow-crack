@@ -1,4 +1,5 @@
 import type { GameState } from "@/engine/types";
+import { orderedMove } from "./ordered";
 import type { SearchBudget } from "./search";
 import type { SolverRequest, SolverResponse } from "./worker";
 
@@ -39,11 +40,14 @@ export class SolverClient {
   }
 
   async isSolvable(state: GameState, budget?: SearchBudget): Promise<boolean> {
+    // An ordered board cannot get stuck; no reason to ship it to the worker.
+    if (state.level.ordered) return true;
     const response = await this.#ask({ kind: "solvable", state, budget });
     return response?.kind === "solvable" ? response.solvable : true;
   }
 
   async nextMove(state: GameState, budget?: SearchBudget): Promise<string | null> {
+    if (state.level.ordered) return orderedMove(state);
     const response = await this.#ask({ kind: "hint", state, budget });
     return response?.kind === "hint" ? response.arrowId : null;
   }
