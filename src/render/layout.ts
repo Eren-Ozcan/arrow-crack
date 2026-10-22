@@ -36,6 +36,13 @@ const GAP_RATIO = 0.18;
  * the cell (ART.md 10.4).
  */
 const MARGIN_RATIO = 0.03;
+/**
+ * The thinnest a frame slab may be, in CSS pixels. On a large board the
+ * cell-relative frame shrinks to a hairline, and a block has to show its top
+ * colour and the next one at fit-to-screen zoom: the frame then keeps this
+ * floor and the grid gives up the room.
+ */
+const MIN_FRAME_PX = 18;
 
 /**
  * Fit the grid plus its frame into the viewport (ART.md 5). The frame sits
@@ -54,8 +61,16 @@ export function computeLayout(
   const usableWidth = Math.max(1, viewport.width - 2 * margin);
   const usableHeight = Math.max(1, viewport.height - 2 * margin);
 
-  const cell = Math.min(usableWidth / (cols + extra), usableHeight / (rows + extra));
-  const frame = cell * FRAME_RATIO;
+  let cell = Math.min(usableWidth / (cols + extra), usableHeight / (rows + extra));
+  let frame = cell * FRAME_RATIO;
+  if (frame < MIN_FRAME_PX) {
+    frame = MIN_FRAME_PX;
+    const gapExtra = 2 * GAP_RATIO;
+    cell = Math.min(
+      (usableWidth - 2 * frame) / (cols + gapExtra),
+      (usableHeight - 2 * frame) / (rows + gapExtra),
+    );
+  }
   const gap = cell * GAP_RATIO;
 
   const width = cols * cell + 2 * (frame + gap);
