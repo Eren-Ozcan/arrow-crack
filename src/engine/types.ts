@@ -54,8 +54,15 @@ export interface LevelDef {
   timeLimitMs?: number;
   /** Shaped boards (DESIGN.md 1.10); absent means the full rectangle. */
   mask?: Cell[];
-  /** Solver-verified optimum. */
+  /** Solver-verified optimum, or the witness length on an ordered level. */
   par: number;
+  /**
+   * The arrows are listed in a firing order that stays legal from every
+   * reachable position: the first listed arrow still on the board can always
+   * be fired (DESIGN.md 4.2, the dense generator). Such a board cannot get
+   * stuck, and that arrow is its hint.
+   */
+  ordered?: boolean;
   palette: Color[];
 }
 
