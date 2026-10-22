@@ -2,8 +2,10 @@ import type { GameState } from "@/engine/types";
 import { packBoard } from "./board";
 import type { SearchBudget, SearchResult } from "./search";
 import { search } from "./search";
+import { orderedMove } from "./ordered";
 
 export * from "./board";
+export * from "./ordered";
 export * from "./search";
 
 /**
@@ -33,6 +35,7 @@ export function isSolvable(
   state: GameState,
   budget: SearchBudget = BUDGETS.stuckCheck,
 ): boolean {
+  if (state.level.ordered) return true;
   const result = solve(state, budget);
   return result.solvable || !result.exhausted;
 }
@@ -46,5 +49,6 @@ export function nextMove(
   state: GameState,
   budget: SearchBudget = BUDGETS.hint,
 ): string | null {
+  if (state.level.ordered) return orderedMove(state);
   return solve(state, budget).witness?.[0] ?? null;
 }
