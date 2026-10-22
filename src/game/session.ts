@@ -19,6 +19,7 @@ import type { Camera } from "@/render/camera";
 import {
   boardToScreen,
   clampCamera,
+  maxScaleFor,
   fitCamera,
   isFitted,
   panBy,
@@ -453,7 +454,12 @@ export class GameSession {
 
     this.#viewport = { width, height };
     this.#layout = computeLayout(this.level, this.#viewport);
-    this.#camera = clampCamera(this.#camera, this.#layout.bounds, this.#viewport);
+    this.#camera = clampCamera(
+      this.#camera,
+      this.#layout.bounds,
+      this.#viewport,
+      maxScaleFor(this.#layout),
+    );
   };
 
   #loop = (now: number): void => {
@@ -610,14 +616,21 @@ export class GameSession {
           panBy(this.#camera, gesture.delta),
           this.#layout.bounds,
           this.#viewport,
+          maxScaleFor(this.#layout),
         );
         this.#publish();
         break;
       case "pinch":
         this.#camera = clampCamera(
-          zoomAt(this.#camera, gesture.centre, this.#camera.scale * gesture.scale),
+          zoomAt(
+            this.#camera,
+            gesture.centre,
+            this.#camera.scale * gesture.scale,
+            maxScaleFor(this.#layout),
+          ),
           this.#layout.bounds,
           this.#viewport,
+          maxScaleFor(this.#layout),
         );
         this.#publish();
         break;
