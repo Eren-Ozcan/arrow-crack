@@ -117,12 +117,21 @@ function faceGradient(
   return gradient;
 }
 
+/** The largest share of a cell the outline's pixel floor may take. */
+const OUTLINE_FLOOR_RATIO = 0.07;
+
 export function pipeWidth(layout: Layout): number {
   return layout.cell * PIPE_RATIO;
 }
 
 export function outlineWidth(layout: Layout): number {
-  return Math.max(1.5, layout.cell * OUTLINE_RATIO);
+  // The 1.5px floor keeps the rim visible at fit-to-screen on a small board;
+  // on a large board's small cell it would crowd the tail knob out from under
+  // its glyph, so there it gives way to a share of the cell.
+  return Math.max(
+    Math.min(1.5, layout.cell * OUTLINE_FLOOR_RATIO),
+    layout.cell * OUTLINE_RATIO,
+  );
 }
 
 /** Width of the tail knob the glyph sits on, ink edge excluded. */
@@ -541,8 +550,15 @@ export interface BlockStyle {
   alpha?: number;
 }
 
-/** How many layer bands are drawn before the count badge takes over. */
-const MAX_VISIBLE_BANDS = 2;
+/**
+ * How far the next layer's core sits inside the face, as a share of the
+ * block's short side: enough face left around it that the top colour still
+ * reads first.
+ */
+const NEXT_CORE_INSET = 0.14;
+/** Deeper layers drawn as rings inside the core, and how thin they are. */
+const MAX_DEEP_RINGS = 2;
+const DEEP_RING_RATIO = 0.06;
 
 export function drawBlock(
   context: CanvasRenderingContext2D,
@@ -559,7 +575,6 @@ export function drawBlock(
   // Nearly a pill on the short side of the frame: the roundness is what makes
   // a block read as moulded rather than as a panel (ART.md 5).
   const radius = Math.min(rect.width, rect.height) * 0.44;
-  const band = Math.min(rect.width, rect.height) * 0.1;
   const edge = Math.max(2, Math.min(rect.width, rect.height) * 0.1);
 
   context.save();
@@ -587,45 +602,59 @@ export function drawBlock(
   );
   context.fill();
 
-  const hidden = block.layers.length - 1;
-  const bands = Math.min(hidden, MAX_VISIBLE_BANDS);
+  // The next layer is a core inset into the face, not a thin ring: on a
+  // board this size a ring is a hairline, and the player needs exactly two
+  // colours from a block, the one to hit now and the one that comes next.
+  const next = block.layers[1];
   let drawn = 0;
-  for (let index = 1; index <= bands; index += 1) {
-    const layer = block.layers[index];
-    if (!layer) continue;
-
-    // Outermost band is the layer that comes next, so the order the player
-    // will meet them reads from the outside in.
-    const inset = edge + band * (index - 0.5);
+  if (next) {
+    const short = Math.min(rect.width, rect.height);
+    const inset = edge + short * NEXT_CORE_INSET;
     const width = rect.width - inset * 2;
     const height = rect.height - inset * 2;
-    if (width <= band || height <= band) break;
+    if (width > 1 && height > 1) {
+      const nextFill = paletteEntry(next).fill;
+      context.fillStyle = nextFill;
+      roundedRect(
+        context,
+        rect.x + inset,
+        rect.y + inset,
+        width,
+        height,
+        Math.max(1, radius - inset),
+      );
+      context.fill();
+      context.strokeStyle = edgeColour(nextFill);
+      context.lineWidth = Math.max(1, outline * 0.6);
+      context.stroke();
+      drawn = 1;
 
-    const layerFill = paletteEntry(layer).fill;
-    context.strokeStyle = layerFill;
-    context.lineWidth = band;
-    roundedRect(
-      context,
-      rect.x + inset,
-      rect.y + inset,
-      width,
-      height,
-      Math.max(1, radius - inset),
-    );
-    context.stroke();
-
-    context.strokeStyle = edgeColour(layerFill);
-    context.lineWidth = Math.max(1, outline * 0.5);
-    roundedRect(
-      context,
-      rect.x + inset + band / 2,
-      rect.y + inset + band / 2,
-      width - band,
-      height - band,
-      Math.max(1, radius - inset - band / 2),
-    );
-    context.stroke();
-    drawn += 1;
+      // The layers after that stay on the block, but quietly: thin rings
+      // inside the core, so a deep stack reads as deep without asking for
+      // attention.
+      const ring = Math.max(1, short * DEEP_RING_RATIO);
+      for (
+        let index = 2;
+        index < block.layers.length && index < 2 + MAX_DEEP_RINGS;
+        index += 1
+      ) {
+        const deep = inset + ring * (index - 1) * 1.6;
+        const deepWidth = rect.width - deep * 2;
+        const deepHeight = rect.height - deep * 2;
+        if (deepWidth <= ring || deepHeight <= ring) break;
+        context.strokeStyle = paletteEntry(block.layers[index]!).fill;
+        context.lineWidth = ring;
+        roundedRect(
+          context,
+          rect.x + deep,
+          rect.y + deep,
+          deepWidth,
+          deepHeight,
+          Math.max(1, radius - deep),
+        );
+        context.stroke();
+      }
+    }
   }
 
   if (style.flash) {
@@ -646,7 +675,8 @@ export function drawBlock(
   // frame is a third the depth of one on the long side, and a mark sized to
   // the cell there filled the whole face and read as a hole in the block.
   if (style.colourBlind) {
-    const free = Math.min(rect.width, rect.height) - (edge + band * drawn) * 2;
+    const short = Math.min(rect.width, rect.height);
+    const free = short - (edge + short * NEXT_CORE_INSET * drawn) * 2;
     drawGlyph(
       context,
       { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 },
@@ -655,11 +685,6 @@ export function drawBlock(
       glyphInk(entry.fill),
       { scale: Math.max(0, free * 0.5) / layout.cell },
     );
-  }
-
-  // A deeper stack shows a count badge instead of an unreadable sandwich.
-  if (hidden > MAX_VISIBLE_BANDS) {
-    drawLayerCount(context, layout, rect, hidden - MAX_VISIBLE_BANDS);
   }
 
   context.restore();
@@ -688,27 +713,6 @@ function drawCrack(
   context.lineTo(x + width * 0.22, y + height * 0.62);
   context.lineTo(x + width * 0.36, y + height);
   context.stroke();
-  context.restore();
-}
-
-function drawLayerCount(
-  context: CanvasRenderingContext2D,
-  layout: Layout,
-  rect: { x: number; y: number; width: number; height: number },
-  extra: number,
-): void {
-  const size = Math.min(rect.width, rect.height) * 0.42;
-
-  context.save();
-  context.fillStyle = THEME.ink;
-  context.font = `600 ${size}px system-ui, sans-serif`;
-  context.textAlign = "center";
-  context.textBaseline = "middle";
-  context.fillText(
-    `+${extra}`,
-    rect.x + rect.width / 2,
-    rect.y + rect.height / 2 + layout.cell * 0.22,
-  );
   context.restore();
 }
 
