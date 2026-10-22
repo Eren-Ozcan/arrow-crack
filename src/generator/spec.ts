@@ -205,3 +205,104 @@ export function specFor(id: number): Omit<GenerateOptions, "seed"> {
     ...(special ? { special } : {}),
   };
 }
+
+/** Board size bump by tier, in columns (DESIGN.md 2). */
+const TIER_COLS: Record<Tier, number> = {
+  breather: -2,
+  normal: 0,
+  hard: 1,
+  "very-hard": 2,
+};
+/** Cells taken off the longest body by tier, for more arrows on hard levels. */
+const TIER_BODY_CUT: Record<Tier, number> = {
+  breather: 0,
+  normal: 0,
+  hard: 2,
+  "very-hard": 3,
+};
+/** Columns at the start of the generated range and at the top of the trend. */
+const DENSE_COLS_FROM = 7;
+const DENSE_COLS_TO = 22;
+const DENSE_COLS_MAX = 24;
+/** Rows per column: the board fills a phone held upright. */
+const DENSE_ASPECT = 1.42;
+
+/**
+ * The knobs for a generated level on the dense generator (DESIGN.md 2, 4.2).
+ * Size is the long climb here, the way the genre does it: a woven board that
+ * grows from about twenty arrows at level 11 to nearly two hundred by level
+ * 1000. On top of it the tier steps add a little size and a lot of colour
+ * pressure — wider, deeper blocks with more rivals in reach.
+ */
+export function denseSpecFor(id: number): Omit<DenseOptions, "seed"> {
+  const climb = (trendAt(id) - TREND_FLOOR) / (TREND_CEILING - TREND_FLOOR);
+  const effort = effortAt(id);
+  const timed = isTimed(id);
+  const special = specialFor(id);
+
+  const cols = Math.min(
+    DENSE_COLS_MAX,
+    Math.max(
+      DENSE_COLS_FROM - 1,
+      Math.round(lerp(DENSE_COLS_FROM, DENSE_COLS_TO, climb)) +
+        TIER_COLS[tierOf(id)] -
+        // A clock wants a board that can be read in time (PROGRESSION.md 3).
+        (timed ? 1 : 0),
+    ),
+  );
+  const rows = Math.round(cols * DENSE_ASPECT);
+  const boss = isBoss(id) ? bossShape(id, cols) : null;
+
+  return {
+    id,
+    cols,
+    rows,
+    palette: PALETTE.slice(0, id < 31 ? 3 : id < 50 ? 4 : 5),
+    hearts: heartsFor(id),
+    fill: lerp(0.85, 0.97, climb),
+    minBody: 2,
+    // Hard levels pack more, shorter arrows into the same board: more pieces
+    // to scan and more rivals in reach of every block.
+    maxBody: Math.max(3, Math.round(lerp(4, 8, climb)) - TIER_BODY_CUT[tierOf(id)]),
+    bendRate: lerp(0.3, 0.5, effort),
+    wideRate: lerp(0.3, 0.75, effort),
+    maxSpan: Math.round(lerp(2, 5, climb)),
+    openRate: lerp(0.15, 0.04, effort),
+    maxLayers: Math.round(lerp(3, 8, climb)),
+    contrast: 0.8,
+    pressure: lerp(0.5, 0.95, effort),
+    ...(boss ?? {}),
+    ...(timed ? { type: "timed" as const } : {}),
+    // A bomb breaks the dense generator's guarantee (see DenseOptions).
+    ...(special && special !== "bomb" ? { special } : {}),
+  };
+}
+
+/**
+ * A boss board: cut to the height its picture wants, with the silhouette as
+ * its mask, and widened until the picture holds at least as many cells as
+ * the full board its tier asks for — up to the largest board, where the
+ * picture simply holds fewer. The frame is pushed to its deepest and widest.
+ */
+function bossShape(
+  id: number,
+  tierCols: number,
+): Pick<DenseOptions, "cols" | "rows" | "mask" | "maxLayers" | "maxSpan" | "pressure"> {
+  const silhouette = silhouetteFor(id / BOSS_EVERY);
+  const wanted = tierCols * Math.round(tierCols * DENSE_ASPECT);
+  let cols = tierCols;
+  const rowsFor = (width: number): number =>
+    Math.min(Math.round(DENSE_COLS_MAX * DENSE_ASPECT), Math.round(width * silhouette.aspect));
+  while (cols < DENSE_COLS_MAX && maskOf(silhouette, cols, rowsFor(cols)).length < wanted) {
+    cols += 1;
+  }
+  const rows = rowsFor(cols);
+  return {
+    cols,
+    rows,
+    mask: maskOf(silhouette, cols, rows),
+    maxLayers: 8,
+    maxSpan: 5,
+    pressure: 1,
+  };
+}
