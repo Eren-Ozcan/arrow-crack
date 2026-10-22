@@ -7,7 +7,9 @@
  * is why the level gate pins a fingerprint of every generated level.
  */
 import type { Special } from "@/engine/types";
+import type { DenseOptions } from "./dense";
 import type { GenerateOptions } from "./generate";
+import { maskOf, silhouetteFor } from "./silhouettes";
 
 /** Levels 1-10 are the hand-authored tutorial; everything after is generated. */
 export const FIRST_GENERATED_LEVEL = 11;
@@ -15,10 +17,39 @@ export const LAST_LEVEL = 2000;
 
 /**
  * Hand-authored beats inside the generated range: the shaped silhouettes
- * (DESIGN.md 1.10). Mask-aware generation is a post-launch lever, so past 80
- * there are none.
+ * (DESIGN.md 1.10). Past 80 the silhouettes are the boss levels, generated.
  */
 export const HAND_AUTHORED_LEVELS = [20, 40, 60, 80];
+
+/** Every fiftieth level from 100: a large board packed into a picture (DESIGN.md 1.10). */
+export const BOSS_EVERY = 50;
+export const FIRST_BOSS = 100;
+
+export function isBoss(id: number): boolean {
+  return id >= FIRST_BOSS && id % BOSS_EVERY === 0;
+}
+
+/**
+ * The word a level carries on the HUD and the home button (DESIGN.md 2), so a
+ * spike is announced rather than discovered. A boss and a timed level have
+ * their own; otherwise it is the tier's, and a normal level carries none.
+ */
+export type LevelBadge = "boss" | "blitz" | "super-hard" | "hard";
+
+export function badgeFor(id: number): LevelBadge | null {
+  if (id < FIRST_GENERATED_LEVEL) return null;
+  if (isBoss(id)) return "boss";
+  if (isTimed(id)) return "blitz";
+  const tier = tierOf(id);
+  if (tier === "very-hard") return "super-hard";
+  if (tier === "hard") return "hard";
+  return null;
+}
+
+/** The picture a boss level is drawn as, by name; null on any other level. */
+export function bossShapeOf(id: number): string | null {
+  return isBoss(id) ? silhouetteFor(id / BOSS_EVERY).name : null;
+}
 
 /** A single heart, every tenth level from 20 (DESIGN.md 1.5). */
 export function isOneHeart(id: number): boolean {
