@@ -1,6 +1,6 @@
 import type { LevelDef } from "@/engine/types";
-import { generate } from "@/generator/generate";
-import { clockFor, specFor } from "@/generator/spec";
+import { generateDense } from "@/generator/dense";
+import { clockFor, denseSpecFor } from "@/generator/spec";
 import table from "./generated.json";
 import { LEVEL_FILES } from "./manifest";
 import { parseLevel } from "./parse";
@@ -39,7 +39,7 @@ export const LEVEL_COUNT = LEVEL_IDS.length;
 
 /** Rebuilds a generated level from its row; throws if the seed no longer builds. */
 export function buildGenerated(entry: GeneratedEntry): LevelDef {
-  const raw = generate({ ...specFor(entry.id), seed: entry.seed });
+  const raw = generateDense({ ...denseSpecFor(entry.id), seed: entry.seed });
   if (!raw) throw new Error(`level ${entry.id}: seed ${entry.seed} no longer builds`);
   raw.par = entry.par;
   if (raw.type === "timed") raw.timeLimitMs = clockFor(entry.par);
