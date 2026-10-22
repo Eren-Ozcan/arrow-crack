@@ -1,8 +1,10 @@
 import type { Layout, Point, Rect } from "./layout";
 
 /**
- * The board behaves like a photo (ART.md 4): pinch 1x-3x, drag to pan,
- * double-tap between fit and 2x. Screen point = board point * scale + offset.
+ * The board behaves like a photo (ART.md 4): pinch from fit up to 3x, or
+ * further on a large board until a cell reaches the 48dp tap floor; drag to
+ * pan; double-tap between fit and 2x (or that floor). Screen point = board
+ * point * scale + offset.
  */
 export interface Camera {
   scale: number;
@@ -13,6 +15,16 @@ export const MIN_SCALE = 1;
 export const MAX_SCALE = 3;
 /** What a double tap toggles to, from fit. */
 export const DOUBLE_TAP_SCALE = 2;
+/** The cell size, in CSS px, that zooming must be able to reach (ART.md 4). */
+export const TAP_CELL_PX = 48;
+
+/**
+ * How far a board may zoom: 3x, or as far as a cell needs to reach the tap
+ * floor on a board whose fitted cell is smaller than that allows.
+ */
+export function maxScaleFor(layout: Pick<Layout, "cell">): number {
+  return Math.max(MAX_SCALE, TAP_CELL_PX / layout.cell);
+}
 
 export function fitCamera(): Camera {
   return { scale: MIN_SCALE, offset: { x: 0, y: 0 } };
@@ -36,8 +48,8 @@ export function screenToBoard(camera: Camera, point: Point): Point {
   };
 }
 
-export function clampScale(scale: number): number {
-  return Math.max(MIN_SCALE, Math.min(MAX_SCALE, scale));
+export function clampScale(scale: number, max = MAX_SCALE): number {
+  return Math.max(MIN_SCALE, Math.min(max, scale));
 }
 
 /**
@@ -49,6 +61,7 @@ export function clampCamera(
   camera: Camera,
   bounds: Rect,
   viewport: { width: number; height: number },
+  maxScale = MAX_SCALE,
 ): Camera {
   const axis = (
     offset: number,
@@ -68,7 +81,7 @@ export function clampCamera(
   };
 
   return {
-    scale: clampScale(camera.scale),
+    scale: clampScale(camera.scale, maxScale),
     offset: {
       x: axis(camera.offset.x, bounds.x, bounds.width, viewport.width),
       y: axis(camera.offset.y, bounds.y, bounds.height, viewport.height),
@@ -77,8 +90,13 @@ export function clampCamera(
 }
 
 /** Zoom while keeping the board point under `anchor` under `anchor`. */
-export function zoomAt(camera: Camera, anchor: Point, scale: number): Camera {
-  const next = clampScale(scale);
+export function zoomAt(
+  camera: Camera,
+  anchor: Point,
+  scale: number,
+  maxScale = MAX_SCALE,
+): Camera {
+  const next = clampScale(scale, maxScale);
   const board = screenToBoard(camera, anchor);
   return {
     scale: next,
@@ -96,7 +114,10 @@ export function panBy(camera: Camera, delta: Point): Camera {
   };
 }
 
-/** Double tap toggles between fit and 2x, centred on the tapped point. */
+/**
+ * Double tap toggles between fit and 2x — or, on a board too large for 2x to
+ * make a cell tappable, the tap floor — centred on the tapped point.
+ */
 export function toggleZoom(
   camera: Camera,
   anchor: Point,
@@ -104,5 +125,7 @@ export function toggleZoom(
   viewport: { width: number; height: number },
 ): Camera {
   if (camera.scale > MIN_SCALE) return fitCamera();
-  return clampCamera(zoomAt(camera, anchor, DOUBLE_TAP_SCALE), layout.bounds, viewport);
+  const max = maxScaleFor(layout);
+  const target = Math.max(DOUBLE_TAP_SCALE, TAP_CELL_PX / layout.cell);
+  return clampCamera(zoomAt(camera, anchor, target, max), layout.bounds, viewport, max);
 }
