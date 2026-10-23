@@ -14,7 +14,8 @@ import { createState, laneCount, validateLevel } from "../src/engine/level";
 import type { GameState, LevelDef, Side, Special } from "../src/engine/types";
 import { PALETTE } from "../src/render/palette";
 import { solve } from "../src/solver";
-import { checkBand, measure } from "./difficulty";
+import { orderedMove } from "../src/solver";
+import { checkBand, measure, measureOrdered } from "./difficulty";
 
 const SOLVER_BUDGET = { maxNodes: 5_000_000, timeBudgetMs: 30_000 };
 const SIDES: Side[] = ["top", "bottom", "left", "right"];
@@ -166,6 +167,7 @@ export function validate(level: LevelDef): string[] {
 
   // Anything past here needs a board the engine will accept.
   if (problems.length > 0) return problems;
+  if (level.ordered) return validateOrdered(level);
 
   const state = createState(level);
   const result = solve(state, { ...SOLVER_BUDGET, countSolutionsUpTo: 2 });
@@ -191,5 +193,62 @@ export function validate(level: LevelDef): string[] {
   if (!metrics) problems.push("the difficulty model could not rate this level");
   else problems.push(...checkBand(level, metrics));
 
+  return problems;
+}
+
+/** Random plays per ordered level, on top of the witness replay. */
+const ORDERED_PLAYS = 2;
+
+/**
+ * An ordered level is too large for the optimal search, and does not need
+ * it: its own arrow list is a solution, and the generator's colour rule makes
+ * every position finishable (`LevelDef.ordered`). The gate replays the list,
+ * then plays the board at random — any legal shot, every turn — checking at
+ * each position that the hint is legal and that the board is not dead. The
+ * random plays are evidence for the guarantee, from code that shares nothing
+ * with the generator that made it.
+ */
+function validateOrdered(level: LevelDef): string[] {
+  const problems: string[] = [];
+  const state = createState(level);
+
+  const metrics = measureOrdered(level);
+  if (!metrics) return ["the arrow list does not replay to a win without a mistake"];
+  if (metrics.par !== level.par) {
+    problems.push(`stored par is ${level.par}; the arrow list wins in ${metrics.par}`);
+  }
+
+  // A fixed little generator, so a failure reproduces.
+  let seed = level.id;
+  const random = (): number => {
+    seed = (Math.imul(seed, 1_103_515_245) + 12_345) >>> 0;
+    return seed / 4_294_967_296;
+  };
+  const legal = (current: GameState): string[] =>
+    current.arrows
+      .filter((arrow) => {
+        const { event } = fire(current, arrow.id);
+        return event !== "blocked" && event !== "bounced";
+      })
+      .map((arrow) => arrow.id);
+
+  for (let play = 0; play < ORDERED_PLAYS; play += 1) {
+    let current = state;
+    while (current.status === "playing") {
+      const moves = legal(current);
+      const hint = orderedMove(current);
+      if (hint === null || !moves.includes(hint)) {
+        problems.push(
+          `the hint is not a legal shot after ${level.arrows.length - current.arrows.length} shots`,
+        );
+        return problems;
+      }
+      current = fire(current, moves[Math.floor(random() * moves.length)]!).state;
+    }
+    if (current.status !== "won") {
+      problems.push(`a random play ended ${current.status}`);
+      return problems;
+    }
+  }
   return problems;
 }
