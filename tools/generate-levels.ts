@@ -19,36 +19,24 @@
  */
 import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { createState } from "../src/engine/level";
-import { generate } from "../src/generator/generate";
+import { generateDense } from "../src/generator/dense";
 import {
   clockFor,
   FIRST_GENERATED_LEVEL,
   HAND_AUTHORED_LEVELS,
-  isTimed,
   LAST_LEVEL,
-  specFor,
+  denseSpecFor,
 } from "../src/generator/spec";
 import { parseLevel } from "../src/levels/parse";
 import type { RawLevel } from "../src/levels/parse";
-import { solve } from "../src/solver";
-import { checkBand, measure, targetScore } from "./difficulty";
+import { measureOrdered } from "./difficulty";
 import { validate } from "./validate";
 
 export const TABLE = join(process.cwd(), "src", "levels", "generated.json");
 
-const SOLVER_BUDGET = { maxNodes: 5_000_000, timeBudgetMs: 30_000 };
 const MAX_SEEDS = 120;
 /** Every seed a level owns: its ids run from `id * 1000 + 1`. */
 const FULL_BLOCK = 999;
-/**
- * The tallest boards (8x10, near full) sometimes cannot place their whole
- * count in any seed. As a last resort such a level may run as short as the
- * generator itself allows, rather than not exist.
- */
-const LAST_RESORT_SHORTFALL = 3;
-/** Free moves a timed board has to offer, on average, to earn its clock. */
-const TIMED_MIN_FAN_OUT = 3.5;
 
 export interface Candidate {
   level: RawLevel;
@@ -59,73 +47,35 @@ export interface Candidate {
 }
 
 /**
- * Walks seeds and keeps the board that lands nearest the middle of the level's
- * band. Taking the first board that merely qualifies would leave the curve
- * jagged — a level scraping the bottom of its band followed by one at the top
- * of the next is a difficulty spike the model can see and the player feels.
+ * Walks the level's seeds on the dense generator (DESIGN.md 4.2) and keeps the
+ * first board that passes the shipped gate. There is no band to aim for: the
+ * dense generator's curve comes from its spec, which grows the board and the
+ * colour pressure with the level index, and the gate's curve check is what
+ * holds the rhythm (`validate-levels.ts`).
  */
-export function findLevel(
-  id: number,
-  maxSeeds = MAX_SEEDS,
-  shortfall = 1,
-): Candidate | null {
-  const spec = specFor(id);
-  const target = targetScore(id);
-  let best: Candidate | null = null;
-
+export function findLevel(id: number, maxSeeds = MAX_SEEDS): Candidate | null {
+  const spec = denseSpecFor(id);
   // Each level searches its own seed range, so two neighbouring indices with
   // the same knobs cannot converge on the same board.
   const base = id * 1_000;
-
   for (let offset = 1; offset <= maxSeeds; offset += 1) {
     const seed = base + offset;
-    const raw = generate({ ...spec, seed });
+    const raw = generateDense({ ...spec, seed });
     if (!raw) continue;
-    // The generator may fall a few arrows short of its count when the grid
-    // runs out of room. The band alone would then prefer those thin boards
-    // for the gentle levels, since fewer arrows is the cheapest way to a low
-    // score, so a board is held to its count less one: the curve has to come
-    // from what the arrows ask, not from how many of them there are.
-    if (raw.arrows.length < spec.arrows + spec.decoys - shortfall) continue;
-
-    let parsed;
-    try {
-      parsed = parseLevel(raw);
-    } catch {
-      continue;
-    }
-
-    // The clock is derived from `par`, so the board is solved without it: a
-    // timed level with no `timeLimitMs` yet is not a level the engine accepts.
-    const { type: _type, timeLimitMs: _clock, ...plain } = parsed;
-    const solution = solve(createState({ ...plain, par: 0 }), SOLVER_BUDGET);
-    if (!solution.solvable || solution.par === null) continue;
-
-    raw.par = solution.par;
-    if (raw.type === "timed") raw.timeLimitMs = clockFor(solution.par);
-
+    if (raw.type === "timed") raw.timeLimitMs = clockFor(raw.par);
     const level = parseLevel(raw);
-    const metrics = measure(level);
-    if (!metrics) continue;
-    if (checkBand(level, metrics).length > 0) continue;
-    // A timed board that only one line of play survives is a coin flip
-    // (PROGRESSION.md 3), so a clock is only put on a forgiving one.
-    if (raw.type === "timed" && metrics.fanOut < TIMED_MIN_FAN_OUT) continue;
     if (validate(level).length > 0) continue;
-
-    const candidate: Candidate = {
+    const metrics = measureOrdered(level);
+    if (!metrics) continue;
+    return {
       level: raw,
       seed,
       score: metrics.score,
       trapRatio: metrics.trapRatio,
       fanOut: metrics.fanOut,
     };
-    if (!best || Math.abs(candidate.score - target) < Math.abs(best.score - target)) {
-      best = candidate;
-    }
   }
-
-  return best;
+  return null;
 }
 
 type Row = [id: number, seed: number, par: number];
@@ -181,20 +131,14 @@ async function main(): Promise<void> {
     if (HAND_AUTHORED_LEVELS.includes(id)) continue;
 
     const started = performance.now();
-    // A clock only goes on a forgiving board, and few seeds are forgiving
-    // enough, so a timed level always gets the whole block. Any other level
-    // that comes up empty widens to the whole block too, so a rerun of the
-    // same spec always lands on the same seeds.
-    const found = isTimed(id)
-      ? (findLevel(id, FULL_BLOCK) ?? findLevel(id, FULL_BLOCK, LAST_RESORT_SHORTFALL))
-      : (findLevel(id, seeds) ??
-        findLevel(id, FULL_BLOCK) ??
-        findLevel(id, FULL_BLOCK, LAST_RESORT_SHORTFALL));
+    // A level that comes up empty widens to the whole block, so a rerun of
+    // the same spec always lands on the same seeds.
+    const found = findLevel(id, seeds) ?? findLevel(id, FULL_BLOCK);
     const elapsed = ((performance.now() - started) / 1000).toFixed(1);
 
     if (!found) {
       missing += 1;
-      console.error(`${id}: no candidate inside the band after ${FULL_BLOCK} seeds`);
+      console.error(`${id}: no board passed the gate after ${FULL_BLOCK} seeds`);
       continue;
     }
 
