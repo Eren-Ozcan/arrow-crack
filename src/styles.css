@@ -140,6 +140,34 @@ body {
   color: var(--candy-ink);
 }
 
+/* The level's word sits under its number, as the genre's HUDs carry it. */
+.hud-level {
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.hud-level .level-tag {
+  margin-left: 0;
+  font-size: 10px;
+  padding: 1px 6px;
+}
+
+/* The narrowest phones (ART.md 10.4): the word must not push Settings off. */
+@media (max-width: 340px) {
+  .hud-level {
+    padding: 0 10px;
+  }
+
+  .hud-level .level-tag {
+    font-size: 9px;
+    letter-spacing: 0;
+    padding: 1px 4px;
+  }
+}
+
 .hud-clock[hidden] {
   display: none;
 }
