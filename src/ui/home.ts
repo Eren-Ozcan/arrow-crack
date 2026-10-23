@@ -1,7 +1,8 @@
+import { isBoss } from "@/generator/spec";
 import { LEVEL_COUNT, LEVEL_IDS } from "@/levels";
 import { currentLevelId, isUnlocked, levelRecord, totalStars } from "@/state/save";
 import type { SaveData } from "@/state/save";
-import { button, element, iconButton, starIcon } from "./hud";
+import { button, element, iconButton, levelTag, starIcon } from "./hud";
 import { t } from "./strings";
 
 export interface HomeHandlers {
@@ -145,6 +146,8 @@ export class HomeScreen {
     this.#playText.textContent = t(totalStars(save) === 0 ? "home.play" : "home.continue");
     this.#playLevel.textContent =
       current === null ? "" : t("home.levelLabel", { level: current });
+    const tag = current === null ? null : levelTag(current);
+    if (tag) this.#playLevel.append(tag);
     this.#play.hidden = current === null;
 
     this.#stars.replaceChildren(
@@ -202,6 +205,7 @@ export class HomeScreen {
     node.disabled = !unlocked;
     node.classList.toggle("is-current", isCurrent);
     node.classList.toggle("is-locked", !unlocked);
+    node.classList.toggle("is-boss", isBoss(levelId));
 
     const label = element("span", "home-node-label");
     label.textContent = String(levelId);
