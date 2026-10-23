@@ -371,3 +371,57 @@ export function checkBand(level: LevelDef, metrics: DifficultyMetrics): string[]
 
   return problems;
 }
+
+/** The arrow count at which an ordered board counts as full size. */
+const ORDERED_FULL_SIZE = 200;
+
+/**
+ * The difficulty of an ordered level (the dense generator, DESIGN.md 4.3).
+ * There is no optimal search to walk on a board this size, so the model walks
+ * the level's own witness instead, which is a solution by construction.
+ *
+ * Two axes. Size, because on a woven board finding the shot is the work and
+ * the work grows with the board. And colour pressure: of the arrows whose ray
+ * is clear, the share whose colour is wrong for the block they would hit —
+ * the shots that look free and bounce.
+ */
+export function measureOrdered(level: LevelDef): DifficultyMetrics | null {
+  let state = createState(level);
+  let par = 0;
+  let pressure = 0;
+  let traps = 0;
+  let taps = 0;
+  let fanOut = 0;
+  let turns = 0;
+
+  for (const arrow of level.arrows) {
+    if (state.status !== "playing") break;
+    const counted = trapsAt(state);
+    traps += counted.traps;
+    taps += counted.taps;
+    const free = state.arrows.filter((candidate) => !isBlocked(state, candidate));
+    const legal = freeMoves(state).length;
+    pressure += free.length === 0 ? 0 : (free.length - legal) / free.length;
+    fanOut += legal;
+    turns += 1;
+
+    const { state: next, event } = fire(state, arrow.id);
+    if (event === "blocked" || event === "bounced") return null;
+    state = next;
+    par += 1;
+  }
+  if (state.status !== "won") return null;
+
+  const size = clamp01(level.arrows.length / ORDERED_FULL_SIZE);
+  const colour = pressure / turns;
+  return {
+    trapRatio: taps === 0 ? 0 : traps / taps,
+    forcedOrderDepth: 0,
+    lookahead: 0,
+    fanOut: fanOut / turns,
+    tangleDensity: tangleDensity(level),
+    boardLoad: boardLoad(level),
+    score: 0.6 * size + 0.4 * colour,
+    par,
+  };
+}
