@@ -172,6 +172,12 @@ async function main(): Promise<void> {
     }
     await page.goto(url);
     await sleep(options.settleMs);
+    // A one-heart, timed or boss level opens on its start panel; the still is
+    // of the board, so the panel is answered first.
+    const started = await page.eval(
+      `(() => { const start = document.querySelector(".modal .is-primary"); if (!start) return false; start.click(); return true; })()`,
+    );
+    if (started) await sleep(600);
 
     await page.eval(filterScript(options.filter));
     // One more frame so the filtered page is composited before the shutter.
