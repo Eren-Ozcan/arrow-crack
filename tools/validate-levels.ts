@@ -15,9 +15,9 @@ import { join } from "node:path";
 import { createState } from "../src/engine/level";
 import type { LevelDef } from "../src/engine/types";
 import { solve } from "../src/solver";
-import { tierOf } from "../src/generator/spec";
+import { isBoss, tierOf } from "../src/generator/spec";
 import type { Tier } from "../src/generator/spec";
-import { FIRST_GENERATED_LEVEL, measure } from "./difficulty";
+import { FIRST_GENERATED_LEVEL, measure, measureOrdered } from "./difficulty";
 import { render } from "./generate-manifest";
 import { loadAll, loadLevels } from "./levels";
 import type { LoadedLevel } from "./levels";
@@ -212,8 +212,8 @@ async function main(): Promise<void> {
       }
     }
 
-    if (level.id >= FIRST_GENERATED_LEVEL) {
-      const metrics = measure(level);
+    if (level.id >= FIRST_GENERATED_LEVEL && !isBoss(level.id)) {
+      const metrics = level.ordered ? measureOrdered(level) : measure(level);
       if (metrics) scores.set(level.id, metrics.score);
     }
 
@@ -222,6 +222,20 @@ async function main(): Promise<void> {
 
   report("<bundle>", checkIds(levels));
   report("<bundle>", checkSpacing(levels.map((entry) => entry.level)));
+  // A boss is a picture beat (DESIGN.md 1.10): the silhouette leaves cells
+  // empty, so on the largest board it holds fewer arrows than its neighbours
+  // and would read as a dip. On the curve it stands in as the very hard
+  // levels either side of it; it is held to every other check.
+  for (const { level } of levels) {
+    if (!isBoss(level.id)) continue;
+    const either = [scores.get(level.id - 10), scores.get(level.id + 10)].filter(
+      (score): score is number => score !== undefined,
+    );
+    if (either.length > 0) {
+      scores.set(level.id, either.reduce((sum, score) => sum + score, 0) / either.length);
+    }
+  }
+
   report("<bundle>", checkCurve(scores));
   report("<bundle>", checkTiers(scores));
 
