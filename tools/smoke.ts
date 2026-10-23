@@ -20,6 +20,7 @@
 import { mkdirSync, readFileSync } from "node:fs";
 import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import { levelById } from "../src/levels";
 import { DEFAULT_URL, SAVE_KEY, flag, launch, requireDevServer, sleep } from "./cdp";
 import type { Page } from "./cdp";
 
@@ -178,8 +179,14 @@ async function tapArrow(page: Page, arrowId: string): Promise<void> {
 }
 
 /** Plays the board to the end with the solver's moves; the level must be won. */
+/** The clock on level 45, the first timed level, as the level data sets it. */
+const TIMED_LIMIT_MS = levelById(45)!.timeLimitMs!;
+
+/** Shots the solve loop allows: a full-size generated board is about 200. */
+const MAX_SHOTS = 300;
+
 async function solve(page: Page): Promise<View> {
-  for (let shot = 0; shot < 60; shot += 1) {
+  for (let shot = 0; shot < MAX_SHOTS; shot += 1) {
     if ((await panel(page)) === "win") break;
     const status = (await view(page))?.status;
     if (status === "won") {
@@ -422,7 +429,7 @@ const CASES: Case[] = [
       await fresh(page, 45);
       await page.waitFor(`${HOOK}.panel === "timed"`, "the timed warning");
       const limit = (await view(page))!.remainingMs!;
-      expectEqual(limit, 45_000, "time limit");
+      expectEqual(limit, TIMED_LIMIT_MS, "time limit");
       await sleep(800);
       expectEqual(
         (await view(page))!.remainingMs,
@@ -733,8 +740,9 @@ const CASES: Case[] = [
       await page.tapButton(t("oneHeart.start"));
       await page.waitFor(`!document.querySelector(".coach").hidden`, "the coach line");
       await tapSelector(page, ".coach");
-      // Each mistake is five seconds; nine of them and the clock is gone.
-      for (let index = 0; index < 12 && !(await panel(page)); index += 1) {
+      // Each mistake is five seconds; enough of them and the clock is gone.
+      const misfires = Math.ceil(TIMED_LIMIT_MS / 5_000) + 3;
+      for (let index = 0; index < misfires && !(await panel(page)); index += 1) {
         await misfire(page, 1);
       }
       await page.waitFor(`${HOOK}.panel === "outOfTime"`, "the out-of-time panel");
@@ -742,7 +750,7 @@ const CASES: Case[] = [
       expectEqual((await view(page))!.remainingMs, 0, "no time left");
       await page.tapButton(t("lost.restart"));
       await page.waitFor(
-        `${HOOK}.view.remainingMs === 45000`,
+        `${HOOK}.view.remainingMs === ${TIMED_LIMIT_MS}`,
         "a full clock after restart",
       );
     },
