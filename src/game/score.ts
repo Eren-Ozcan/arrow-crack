@@ -13,7 +13,7 @@ import type { FireResult } from "@/engine/types";
  * Bumped whenever the formula below changes, so a later rebalance cannot
  * silently make old scores comparable with new ones (PROGRESSION.md 5).
  */
-export const SCORE_VERSION = 1;
+export const SCORE_VERSION = 2;
 
 export const BASE_SHOT_SCORE = 100;
 export const CLEAN_BONUS = 1000;
@@ -24,6 +24,11 @@ export const COMBO_DECAY_MS = 6000;
 export const MAX_MULTIPLIER = 5;
 /** The layer that destroys a block is worth more than an ordinary peel. */
 export const DESTROY_BONUS = 1.5;
+/**
+ * A blitz (a timed level, PROGRESSION.md 3) counts every point double: the
+ * clock is the risk, and the score is what it is taken for.
+ */
+export const BLITZ_SCORE_SCALE = 2;
 
 const CHAIN_STEPS: { chain: number; multiplier: number }[] = [
   { chain: 12, multiplier: 5 },
@@ -74,6 +79,7 @@ export function registerShot(
   state: ScoreState,
   shot: Pick<FireResult, "event" | "peels" | "destroyed">,
   now: number,
+  scale = 1,
 ): ShotResult {
   const { event } = shot;
   if (event === "blocked" || event === "bounced") {
@@ -99,7 +105,7 @@ export function registerShot(
   const chain = state.chain + hot;
   const multiplier = multiplierFor(chain);
   const layerBonus = shot.destroyed * DESTROY_BONUS + (shot.peels - shot.destroyed);
-  const gained = BASE_SHOT_SCORE * multiplier * layerBonus;
+  const gained = BASE_SHOT_SCORE * multiplier * layerBonus * scale;
 
   return {
     state: {
@@ -129,6 +135,11 @@ export function expireChain(state: ScoreState, now: number): ScoreState {
  * A continue does not break the chain: the player watched an ad, they did not
  * make a new mistake (PROGRESSION.md 1.3).
  */
-export function levelScore(state: ScoreState, mistakes: number, timeBonus = 0): number {
-  return state.score + (mistakes === 0 ? CLEAN_BONUS : 0) + timeBonus;
+export function levelScore(
+  state: ScoreState,
+  mistakes: number,
+  timeBonus = 0,
+  scale = 1,
+): number {
+  return state.score + ((mistakes === 0 ? CLEAN_BONUS : 0) + timeBonus) * scale;
 }
