@@ -668,6 +668,14 @@ rate per level (`DESIGN.md` section 6) is the feedback signal that
 recalibrates them; see the open item on post-launch retuning in
 `ROADMAP.md`.
 
+**Ordered levels** (section 4.2) are too large for the optimal search, so
+their model walks the level's own witness (`measureOrdered`): 60% size
+(arrows against a full 200) and 40% colour pressure, the share of arrows with
+a clear ray whose colour is wrong for their block. There are no per-level
+bands for them; the curve and tier checks above hold the rhythm. The gate
+replays the witness and then plays each board at random, checking at every
+position that the hint is legal and the board alive.
+
 Seeds are searched offline by a Node script (`npm run levels:generate`);
 the shipped app only rebuilds the recorded ones.
 
