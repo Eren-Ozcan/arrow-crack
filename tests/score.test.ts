@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   BASE_SHOT_SCORE,
+  BLITZ_SCORE_SCALE,
   CLEAN_BONUS,
   COMBO_DECAY_MS,
   createScore,
@@ -132,5 +133,16 @@ describe("score", () => {
     expect(levelScore(state, 0)).toBe(state.score + CLEAN_BONUS);
     expect(levelScore(state, 1)).toBe(state.score);
     expect(levelScore(state, 0, 250)).toBe(state.score + CLEAN_BONUS + 250);
+  });
+});
+
+describe("the blitz scale", () => {
+  it("counts every point of a blitz double, shots and bonuses alike", () => {
+    const plain = registerShot(createScore(), shot("peeled"), 0);
+    const blitz = registerShot(createScore(), shot("peeled"), 0, BLITZ_SCORE_SCALE);
+    expect(blitz.gained).toBe(plain.gained * BLITZ_SCORE_SCALE);
+    expect(levelScore(blitz.state, 0, 500, BLITZ_SCORE_SCALE)).toBe(
+      (plain.gained + CLEAN_BONUS + 500) * BLITZ_SCORE_SCALE,
+    );
   });
 });
