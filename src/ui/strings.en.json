@@ -10,6 +10,10 @@
   "home.bestScore": "Best {score}",
 
   "hud.level": "Level {level}",
+  "badge.boss": "Boss",
+  "badge.blitz": "Blitz x2",
+  "badge.super-hard": "Super Hard",
+  "badge.hard": "Hard",
   "hud.restart": "Restart",
   "hud.grid": "Grid",
   "hud.fit": "Fit",
