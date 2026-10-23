@@ -44,7 +44,14 @@ import {
 } from "./clock";
 import type { ClockState } from "./clock";
 import { earnedJokerTarget, grantEarnedJoker } from "./earned";
-import { COMBO_DECAY_MS, createScore, expireChain, levelScore, registerShot } from "./score";
+import {
+  BLITZ_SCORE_SCALE,
+  COMBO_DECAY_MS,
+  createScore,
+  expireChain,
+  levelScore,
+  registerShot,
+} from "./score";
 import type { ScoreState } from "./score";
 import { beatFor } from "./tutorial";
 import type { Beat } from "./tutorial";
@@ -406,9 +413,14 @@ export class GameSession {
     return this.#state;
   }
 
+  /** Every point counts double on a blitz (PROGRESSION.md 3). */
+  get #scoreScale(): number {
+    return this.level.type === "timed" ? BLITZ_SCORE_SCALE : 1;
+  }
+
   get finalScore(): number {
     const bonus = this.#clock ? timeBonus(this.#clock) : 0;
-    return levelScore(this.#score, this.#state.mistakes, bonus);
+    return levelScore(this.#score, this.#state.mistakes, bonus, this.#scoreScale);
   }
 
   /** Milliseconds left on a timed level, or null on every other type. */
@@ -713,7 +725,12 @@ export class GameSession {
 
     const heartsBefore = this.#state.heartsLeft;
     const multiplierBefore = this.#score.multiplier;
-    const shot = registerShot(this.#score, { event, peels, destroyed }, now);
+    const shot = registerShot(
+      this.#score,
+      { event, peels, destroyed },
+      now,
+      this.#scoreScale,
+    );
     // A tap answers the opening line, and may raise one of its own.
     this.#coach = null;
     this.#teach(event);
