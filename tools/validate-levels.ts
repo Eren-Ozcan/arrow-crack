@@ -190,11 +190,14 @@ async function main(): Promise<void> {
 
     // The search is deterministic, so the node count is a number, not a
     // sample: a solver change that searches further has regressed (CI.md 2.2).
-    const nodes = solve(createState(level), SOLVER_BUDGET).nodes;
-    costs[String(level.id)] = nodes;
-    const recorded = baseline[String(level.id)];
-    if (!updateCosts && recorded !== undefined && nodes > recorded) {
-      problems.push(`solver cost ${nodes} nodes, above the baseline of ${recorded}`);
+    // An ordered level is never searched (validate.ts), so it has no cost.
+    if (!level.ordered) {
+      const nodes = solve(createState(level), SOLVER_BUDGET).nodes;
+      costs[String(level.id)] = nodes;
+      const recorded = baseline[String(level.id)];
+      if (!updateCosts && recorded !== undefined && nodes > recorded) {
+        problems.push(`solver cost ${nodes} nodes, above the baseline of ${recorded}`);
+      }
     }
 
     if (file.startsWith("generated.json")) {
