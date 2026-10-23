@@ -4,6 +4,22 @@ import { button, element, starIcon } from "./hud";
 import { t } from "./strings";
 import type { StringKey } from "./strings";
 
+/** A boss picture's name (`src/generator/silhouettes.ts`) as a string key. */
+const SHAPE_KEY: Record<string, StringKey> = {
+  heart: "shape.heart",
+  star: "shape.star",
+  diamond: "shape.diamond",
+  ring: "shape.ring",
+  arrow: "shape.arrow",
+  moon: "shape.moon",
+  hourglass: "shape.hourglass",
+  tree: "shape.tree",
+  cross: "shape.cross",
+  house: "shape.house",
+  hexagon: "shape.hexagon",
+  butterfly: "shape.butterfly",
+};
+
 /**
  * Result panels (DESIGN.md 3). Nothing celebratory is ever drawn over a live
  * board, so every word in the game lives here (ART.md 7).
@@ -71,6 +87,8 @@ export interface StuckPanel {
 export interface OneHeartPanel {
   kind: "oneHeart";
   levelId: number;
+  /** The boss picture's name (`shape.*`), when the level is a boss. */
+  bossShape?: string;
   onStart: () => void;
 }
 
@@ -187,10 +205,16 @@ export class Modals {
         // A single heart is never a surprise discovered by losing it
         // (DESIGN.md 1.5).
         const title = element("h2");
-        title.textContent = t("oneHeart.title", { level: panel.levelId });
-
         const line = element("p", "modal-line");
-        line.textContent = t("oneHeart.line");
+        if (panel.bossShape) {
+          title.textContent = t("boss.title", { level: panel.levelId });
+          line.textContent = t("boss.line", {
+            shape: t(SHAPE_KEY[panel.bossShape] ?? "shape.heart"),
+          });
+        } else {
+          title.textContent = t("oneHeart.title", { level: panel.levelId });
+          line.textContent = t("oneHeart.line");
+        }
 
         card.append(title, line, primary(t("oneHeart.start"), panel.onStart));
         break;
