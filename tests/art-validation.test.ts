@@ -5,7 +5,7 @@ import { clearRay } from "@/engine/rays";
 import type { LevelDef } from "@/engine/types";
 import { allLevels } from "@/levels";
 import { renderBoard } from "@/render/board-renderer";
-import { fitCamera } from "@/render/camera";
+import { fitCamera, maxScaleFor, TAP_CELL_PX } from "@/render/camera";
 import { planAnimation } from "@/render/animation";
 import { blockRect, computeLayout, cellCentre } from "@/render/layout";
 import {
@@ -222,12 +222,15 @@ describe("ART.md 10.1 — grayscale", () => {
     // left it under 4dp — a mark nobody can match a colour by. It sits on a
     // widened tail knob instead, and the knob has to hold the larger
     // high-contrast glyph with an ink edge to spare (ART.md 3).
+    // On the largest boards the glyph is read zoomed in, at the scale where a
+    // cell reaches the tap floor (ART.md 4), so that is where its size counts.
     const layout = computeLayout(widestShipped(), VIEWPORT);
     const glyph = glyphWidth(layout);
+    const zoom = Math.min(maxScaleFor(layout), Math.max(1, TAP_CELL_PX / layout.cell));
 
     expect(tailWidth(layout)).toBeGreaterThan(pipeWidth(layout));
     expect(glyph).toBeLessThanOrEqual(tailWidth(layout) - outlineWidth(layout));
-    expect(glyph).toBeGreaterThanOrEqual(5);
+    expect(glyph * zoom).toBeGreaterThanOrEqual(5);
   });
 
   it("keeps the tail knob inside its own cell", () => {
@@ -496,20 +499,20 @@ describe("ART.md 10.4 — 360dp", () => {
     expect(layout.bounds.y).toBeGreaterThanOrEqual(HUD_BAND_DP);
   });
 
-  it("holds the cell above the floor the tap targets rest on", () => {
-    // A 48dp cell is impossible on a board this wide — 8 cells plus the frame
-    // do not fit into 360dp — so the cell floor is what the layout can hold
-    // and the 48dp rule is met by the path, which is many cells, and by the
-    // zoom (ART.md 3, 4). A level that would break this floor is too big.
+  it("lets the zoom bring a cell up to the 48dp tap floor", () => {
+    // A 24-column board fitted into 360dp has a cell near 12dp: the whole
+    // board is readable there, and a tap is made zoomed in (ART.md 4). So the
+    // fitted cell has a readability floor, and the zoom has to reach 48dp.
     const layout = computeLayout(widest, VIEWPORT);
     expect(layout.cell).toBeGreaterThanOrEqual(MIN_CELL_DP);
+    expect(layout.cell * maxScaleFor(layout)).toBeGreaterThanOrEqual(TAP_CELL_PX);
   });
 });
 
 /** Height of the HUD band at the top of the screen, in dp. */
 const HUD_BAND_DP = 96;
-/** The smallest cell the layout may produce on the narrowest phone. */
-const MIN_CELL_DP = 32;
+/** The smallest fitted cell on the narrowest phone, before any zoom. */
+const MIN_CELL_DP = 12;
 
 describe("ART.md 10.5 — tangle", () => {
   const layout = computeLayout(BOARD, VIEWPORT);
