@@ -546,7 +546,45 @@ under players. So the gate records a fingerprint of every rebuilt level
 
 ### 4.2 Generator (levels 11+)
 
-Generate **backwards** from a solved board, so solvability comes for free:
+**The dense generator** (`src/generator/dense.ts`) builds every generated
+level. It packs first and orders second:
+
+1. **Pack.** Fill the grid with orthogonal random-walk bodies, 85-97% of the
+   cells by level. Hard levels cap the body two cells shorter and very hard
+   ones three, so the same board holds more, shorter arrows (about 250 on a
+   very hard 24x34 board against about 190 on a normal one).
+2. **Peel forwards.** An arrow whose exit ray is clear of every other arrow
+   fires next. When none is clear the board holds a cycle: a stuck arrow is
+   turned round if that frees it, otherwise taken out. Then the holes are
+   refilled with new bodies placed where the firing order allows them, and
+   the last gaps are closed by growing tails into them: a tail moves no head
+   and no ray, so a hole joins the body whose tail it touches whenever every
+   arrow whose ray crosses it fires later. The board ends 96-99% covered,
+   with no visible holes.
+3. **Pick the witness.** Any free arrow may go next on an acyclic board, so
+   the order is chosen for colour pressure: the arrow whose block has the
+   fewest rivals waiting fires first, which keeps the crowded blocks' rivals
+   on the board, in reach and wrong.
+4. **Lay the frame from the witness.** Each arrow that reaches a block lays
+   that block's next layer, in firing order, so the witness is a solution.
+5. **Colour so that no play dead-ends.** An arrow's colour differs from
+   every layer of its block that could be on top while its ray is clear,
+   other than its own. "Could be" is bounded by what must already be gone:
+   its blockers, everything they wait for, and the earlier layers of the
+   blocks those wait on. Then each layer can only be peeled by its own
+   arrow, and in any reachable position the first witness arrow still on the
+   board is a legal shot — so the board can always be finished, the stuck
+   check is never needed, and that arrow is the hint. The level is marked
+   `ordered`, and its arrows are listed in witness order.
+
+A ghost keeps the guarantee (nothing has to go first), and so does a joker
+placed where it can only ever face its own layer. A bomb peels its
+neighbours' layers out of their order, so the dense generator does not place
+one.
+
+**The backwards generator** below (`src/generator/generate.ts`) is the first
+version. It stalls at about 40% fill, so it now only fills the shaped beats
+(20, 40, 60, 80):
 
 1. Start with an empty frame and an empty grid.
 2. Repeatedly pick a lane and a color, push a layer onto that lane block,
