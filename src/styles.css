@@ -824,6 +824,47 @@ body {
   display: none;
 }
 
+/* The level's word (DESIGN.md 2): a spike is announced, never discovered.
+   Ink on a pale chip, with the colour as an outline, so the word reads at
+   any contrast setting and never relies on the colour alone. */
+.level-tag {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 2px 7px;
+  border-radius: 9px;
+  border: 2px solid var(--candy-ink-soft);
+  background: var(--candy-pale);
+  color: var(--candy-ink);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  line-height: 1.2;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.level-tag-hard {
+  border-color: #e07a1f;
+}
+
+.level-tag-super-hard {
+  border-color: var(--candy-danger);
+}
+
+.level-tag-boss {
+  border-color: #7b3fbf;
+  background: #efe5fb;
+}
+
+.level-tag-blitz {
+  border-color: #1f6fd1;
+  background: #e3eefc;
+}
+
+.home-node.is-boss:not(.is-current) {
+  border: 4px solid #7b3fbf;
+}
+
 /* Settings (DESIGN.md 6). */
 .settings {
   position: absolute;
