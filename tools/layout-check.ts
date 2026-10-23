@@ -38,8 +38,13 @@ if (SHOTS) mkdirSync(SHOTS, { recursive: true });
  */
 const MIN_TARGET = 44;
 
-/** The smallest cell a board may draw at (ART.md 10.4). */
-const MIN_CELL = 32;
+/**
+ * The smallest cell a board may draw at fit-to-screen (ART.md 4, 10.4). A
+ * large board is read whole at this size and played zoomed in, where the
+ * camera lets a cell reach 48dp (`maxScaleFor`, unit-tested in
+ * `tests/art-validation.test.ts`).
+ */
+const MIN_CELL = 12;
 
 /**
  * Small, the reference phone, two common flagships, and a tablet. 320 wide is
