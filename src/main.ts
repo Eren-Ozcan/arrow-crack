@@ -7,6 +7,7 @@ import { cuesFor, cuesForWin } from "./audio/script";
 import { fire } from "./engine/fire";
 import type { LevelDef } from "./engine/types";
 import { GameSession } from "./game/session";
+import { bossShapeOf } from "./generator/spec";
 import type { SessionView } from "./game/session";
 import { LEVEL_IDS, levelById, nextLevelId } from "./levels";
 import { watchBackButton } from "./platform/back";
@@ -346,7 +347,12 @@ function start(levelId: number, force = false, board?: LevelDef): void {
           timeLimitMs: level.timeLimitMs!,
           onStart,
         }
-      : { kind: "oneHeart", levelId: level.id, onStart },
+      : {
+          kind: "oneHeart",
+          levelId: level.id,
+          ...(bossShapeOf(level.id) ? { bossShape: bossShapeOf(level.id)! } : {}),
+          onStart,
+        },
   );
 }
 
