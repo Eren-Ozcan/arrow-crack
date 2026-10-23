@@ -1,5 +1,24 @@
 import type { SessionView } from "@/game/session";
+import { badgeFor } from "@/generator/spec";
+import type { LevelBadge } from "@/generator/spec";
 import { t } from "./strings";
+import type { StringKey } from "./strings";
+
+const BADGE_KEY: Record<LevelBadge, StringKey> = {
+  boss: "badge.boss",
+  blitz: "badge.blitz",
+  "super-hard": "badge.super-hard",
+  hard: "badge.hard",
+};
+
+/** The level's word as a chip (DESIGN.md 2), or null on a normal level. */
+export function levelTag(levelId: number): HTMLElement | null {
+  const badge = badgeFor(levelId);
+  if (!badge) return null;
+  const tag = element("span", `level-tag level-tag-${badge}`);
+  tag.textContent = t(BADGE_KEY[badge]);
+  return tag;
+}
 
 /**
  * The HUD (DESIGN.md 3, ART.md 6): hearts, the level number, the multiplier
@@ -42,6 +61,7 @@ export class Hud {
   #hearts: HTMLElement;
   #clock: HTMLElement;
   #level: HTMLElement;
+  #shownLevel: number | null = null;
   #badge: HTMLElement;
   #score: HTMLElement;
   #grid: HTMLButtonElement;
@@ -91,8 +111,17 @@ export class Hud {
     this.root.append(rows, controls);
   }
 
+  #showLevel(levelId: number): void {
+    this.#shownLevel = levelId;
+    const levelName = element("span");
+    levelName.textContent = t("hud.level", { level: levelId });
+    // A spike is announced, never discovered (DESIGN.md 2).
+    const tag = levelTag(levelId);
+    this.#level.replaceChildren(...(tag ? [levelName, tag] : [levelName]));
+  }
+
   update(view: SessionView): void {
-    this.#level.textContent = t("hud.level", { level: view.levelId });
+    if (view.levelId !== this.#shownLevel) this.#showLevel(view.levelId);
 
     const timed = view.remainingMs !== null;
     this.#hearts.hidden = timed;
