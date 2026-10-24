@@ -389,17 +389,28 @@ The steps are a rhythm a player can read off the level number:
 | 1          | Breather  | −0.10 |
 | others     | Normal    | 0     |
 
+**The rhythm is announced, not discovered.** From level 11 a level that is
+not normal carries a word on the HUD next to its number and on the home
+button (`badgeFor` in `src/generator/spec.ts`): **Hard** on 3 and 7,
+**Super Hard** on 0, **Boss** on a boss (section 1.10) and **Blitz x2** on a
+timed level (`PROGRESSION.md` 3). A breather carries none: an easy level
+does not need a warning. The word is ink on a pale chip with the colour as
+its outline, so it never relies on colour alone.
+
 Board size, body length, bends, fill, layer depth, wide-block rate and
 colour holds all read the same effort figure, and so does the difficulty band
 (section 4.3), which aims a very hard level at the upper tail of what the
 generator produces: not a different kind of board, the hardest of several
 hundred seeds.
 
-**Where difficulty does not come from.** Not board size past eight columns
-(the 48dp floor), and not more colours: five is the separability ceiling
-(`ART.md` 2). Colour pressure comes from stacks instead: a wide block whose
-lower layer's arrow is already in reach is a tap that looks right and
-bounces.
+**What the frame adds to size.** Not more colours: five is the
+separability ceiling (`ART.md` 2). Colour pressure comes from the blocks:
+wide blocks (up to five lanes) with deep stacks (up to eight layers) are hit
+by many arrows, and several of them are in reach at once. Only the one whose
+colour is the block's top layer is right; the others bounce. A block shows
+its top colour and the next one, so the player can plan one peel ahead
+(`ART.md` 5). On the largest boards the cell is below the 48dp floor at
+fit-to-screen zoom, and the player zooms in.
 
 Tutorial beats, one new idea at a time, no text walls:
 
