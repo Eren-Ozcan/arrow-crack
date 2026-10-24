@@ -281,9 +281,20 @@ in section 1.2) and mask-aware generation (not cheap). So:
   and held to the very hard band like every other level ending in 0: the
   picture gets no discount for being a picture. They ship as JSON, not as
   seeds, because the silhouette is authored content,
-- a shaped level as a repeatable content type past 80 is still a post-launch
-  decision: the generator can fill any silhouette now, but each one has to be
-  drawn.
+- past 80 the silhouettes are the **boss levels**: every fiftieth level from
+  100 (39 of them), generated rather than authored. The dense generator
+  (section 4.2) packs its bodies inside a mask, and the masks come from twelve
+  pictures drawn as predicates (`src/generator/silhouettes.ts`: heart, star,
+  diamond, ring, arrow, moon, hourglass, tree, cross, house, hexagon,
+  butterfly) so one picture serves any board size. A boss board is cut to the
+  height its picture wants and widened until the picture holds as many cells
+  as the full board its tier asks for, up to 24 columns; its frame is the
+  deepest and widest the curve allows (eight layers, five-lane blocks, full
+  colour pressure). A boss ends in 0, so it is one heart too, and its
+  start panel names the picture. On the largest boards the picture holds
+  fewer arrows than its neighbours, so on the curve check a boss stands in
+  as the very hard levels either side of it (`tools/validate-levels.ts`); it
+  is held to every other check.
 
 Masks are authored as a simple grid of characters next to the level, not
 traced by hand cell by cell: the level file carries `maskRows`, one string
