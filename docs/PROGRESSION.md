@@ -41,6 +41,10 @@ cleanBonus  = 1000 if the level was finished with zero mistakes
 timeBonus   = timed levels only (section 3)
 ```
 
+On a timed level (a **blitz**, section 3) every term is doubled
+(`BLITZ_SCORE_SCALE`): the shots, the clean bonus and the time bonus. The
+formula change came with `scoreVersion` 2.
+
 ### 1.3 Combo multiplier
 
 | Consecutive correct shots | Multiplier |
@@ -219,6 +223,10 @@ hearts.
   (section 2.3), the same as winning on the last heart.
 - `timeBonus = 10 × seconds remaining`, so speed pays here explicitly — this
   is the mode where that is the point.
+- **Every point counts double.** A timed level is called a **blitz** in the
+  UI ("Blitz x2" on the HUD, `DESIGN.md` 2), and its score is doubled
+  (section 1.2): the clock is the risk, and the score is what it is taken
+  for. The genre's own version is a countdown with a points multiplier.
 - Stars still come from mistakes, unchanged. A timed level is a different
   pressure, not a different scoring system.
 - Frequency: every 20 levels from level 45, and never adjacent to a
@@ -265,8 +273,9 @@ whole product is positioned against (`REFERENCE.md` 2.2).
 | --------- | -------------------------- | ---------------- | ------------------------------------------------------- |
 | Normal    | 4 hearts (3 from level 50) | Out of hearts    | The default                                             |
 | One-heart | 1 heart                    | First mistake    | Very hard peak, every level ending in 0 from 20         |
-| Timed     | A clock, −5 s per mistake  | Clock at zero    | Speed beat, every 20 levels from 45                     |
+| Timed     | A clock, −5 s per mistake  | Clock at zero    | Speed beat, every 20 levels from 45; score doubled      |
 | Shaped    | As its base type           | As its base type | A mask (`DESIGN.md` 1.10); can combine with either beat |
+| Boss      | 1 heart                    | First mistake    | A large shaped board, every 50 levels from 100          |
 
 ---
 
