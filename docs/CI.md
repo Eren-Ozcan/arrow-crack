@@ -237,7 +237,7 @@ corrupted-save recovery (section 3.2).
 ## 3.2 Save schema and migration
 
 - The save is a single versioned JSON blob in `localStorage`:
-  `{ schema: 3, scoreVersion: 1, levels: {...}, hints: n, settings: {...} }`.
+  `{ schema: 3, scoreVersion: 2, levels: {...}, hints: n, settings: {...} }`.
 - **Migrations are forward-only and pure**, one function per version step,
   each unit-tested against a captured real save from the previous version.
   Captured saves live in the test fixtures and are never deleted.
