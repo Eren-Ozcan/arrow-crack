@@ -18,14 +18,17 @@ a document disagree, fix one of them in the same change — do not leave both.
   coverage gate is 100% — a new branch there is a new rule, and it needs a
   test naming the rule.
 - One solver implementation (`src/solver/`) serves the generator, the CI
-  validation gate, the in-app stuck check and the hint. Tooling in `tools/`
-  is TypeScript run through `tsx`, so it imports that code directly instead
-  of keeping a second copy.
+  validation gate, the in-app stuck check and the hint. Generated levels are
+  `ordered` (`DESIGN.md` 4.2): built so no play dead-ends, with the hint the
+  first listed arrow still on the board, so they never reach the search.
+  Tooling in `tools/` is TypeScript run through `tsx`, so it imports that
+  code directly instead of keeping a second copy.
 - On the device the solver runs in a Web Worker and **fails open**: when a
   search runs out of budget the board is reported solvable. A false stuck
   panel is worse than a missed one.
-- Every shipped level passes `npm run levels:validate`. A level that the
-  solver cannot solve never ships.
+- Every shipped level passes `npm run levels:validate`. A level without a
+  verified solution never ships: the solver's for a hand-authored board, the
+  replayed arrow list for an ordered one.
 - Tapping the wrong arrow costs a heart, so readability beats mood in every
   visual decision.
 
@@ -62,9 +65,9 @@ pure; everything that knows about time lives in `src/game/session.ts`.
 
 Levels 11-2000 (except the shaped beats 20, 40, 60, 80) are not JSON: each is
 a `[id, seed, par]` row in `src/levels/generated.json`, rebuilt on the device
-by the generator. Changing `src/generator/` or `specFor` moves shipped boards,
-and `npm run levels:validate` fails on the fingerprint until the change is
-re-recorded with `-- --update-costs`.
+by the dense generator (`src/generator/dense.ts`). Changing it or
+`denseSpecFor` moves shipped boards, and `npm run levels:validate` fails on
+the fingerprint until the change is re-recorded with `-- --update-costs`.
 
 No screen holds a string: every user-visible line is a key in
 `src/ui/strings.en.json`, read through `t()` (DESIGN.md 6). That includes the
