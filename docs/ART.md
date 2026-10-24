@@ -328,8 +328,10 @@ adds exactly one line to the board — its own ray.
 A 9x9 tangle on a 360dp phone is legible but tight, and a player who wants to
 trace a long body will want to lean in. The board behaves like a photo.
 
-- **Pinch to zoom**, 1x to 3x. **Double-tap** toggles between fit and 2x,
-  centred on the tapped point. **Drag to pan** while zoomed. Pan is clamped
+- **Pinch to zoom**, 1x to 3x — or further on a large board, as far as a
+  cell needs to reach 48dp. **Double-tap** toggles between fit and 2x, or
+  that tap floor if 2x falls short of it, centred on the tapped point. A
+  24-column board is read whole at fit (a cell near 12dp) and played zoomed. **Drag to pan** while zoomed. Pan is clamped
   so the board plus its frame can never be pushed fully off screen.
 - Zoom resets to fit on level start, on restart, and when the win or fail
   panel opens. Nobody should meet a celebration through a zoomed corner.
@@ -373,10 +375,16 @@ the player did not spend.
   block is nearly a pill: roundness is what makes it read as moulded rather
   than as a panel. The face carries its glyph in colour-blind mode, and the
   top colour is never the thing that shrinks.
-- **Layer bands**: each remaining layer is a thin ring inset from the face,
-  on the same plane — never an offset slab, because nothing here is
-  drawn with thickness (section 1). Two visible bands maximum; deeper stacks
-  carry a count badge (`+2`) rather than an unreadable ring sandwich.
+- **Layers**: the face is the top colour, and the **next layer is a core**
+  inset into it, with its own rim — the two colours the player needs, the
+  shot to take now and the one after it, readable even on the thinnest frame
+  of a 24-column board. The layers after that are thin rings inside the core,
+  two at most, there but quiet. All on the same plane, never an offset slab,
+  because nothing here is drawn with thickness (section 1); and no count, the
+  board carries no text.
+- **Frame thickness** has a floor of 18 CSS px. On a large board the
+  cell-relative frame would be a hairline at fit-to-screen zoom, so the frame
+  keeps its floor and the grid gives up the room.
 - **Wide blocks** are drawn as a single face spanning their lanes, with the
   lane divisions marked only on the board side — so it reads as one object
   that several lanes feed, which is exactly the rule.
