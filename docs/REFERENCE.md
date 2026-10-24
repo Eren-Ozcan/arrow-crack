@@ -274,11 +274,11 @@ accounts.
 
 ## 4. What we deliberately do not take
 
-- **Board size.** Their difficulty is scanning a 30 x 30 tangle; ours is
-  ordering (`DESIGN.md` 1.8). We stay 6x6-9x9 and the 48dp cell floor is a
-  hard limit, not a target. One of their own reviews complains _"oyun ekrana
-  büyük geliyor"_ ("the game is too big for the screen") — the size is a cost
-  to them, not only a choice.
+- **Board size — reversed 2026-11-21.** The first version stayed 6x6-9x9
+  and made ordering the whole difficulty. In play that read as trivial next
+  to theirs, so the boards now grow the genre's way, to 24x34 and about 200
+  arrows (`DESIGN.md` 2). What stays ours is the frame: on top of finding
+  the shot, the shot has to be the right colour for its block.
 - **The pastel monochrome palette.** They can afford low contrast because
   colour is decoration. Ours carries the rule: 3:1 minimum, separable under
   three kinds of colour blindness.
@@ -287,12 +287,11 @@ accounts.
   no lockout.
 - **Leagues, daily challenges, social-proof copy.** Non-goals
   (`ROADMAP.md`).
-- **Difficulty as a size dial.** We ship 2000 levels too, but not their
-  way: every one is solver-verified and placed in a difficulty band, the
-  board stops growing at eight columns, and the curve saturates by level 900
-  and then waves rather than inflating (`DESIGN.md` 2). What keeps climbing
-  is the tangle and the colour pressure, not the grid. Bands are retuned
-  against real fail rates (`TELEMETRY.md` 3.2).
+- **Difficulty as a size dial alone.** Size is our main dial now too, but
+  every board is built with a solution and a guarantee that no order of play
+  dead-ends it, and the colour pressure climbs with the size. The curve
+  saturates by level 900 and then waves rather than inflating (`DESIGN.md`
+  2). Bands are retuned against real fail rates (`TELEMETRY.md` 3.2).
 - **Their ad load.** Section 2.2. This is the one we must actively refuse,
   repeatedly, for as long as the game earns.
 - **A tracking prompt.** We ship Android first, so there is no iOS tracking
