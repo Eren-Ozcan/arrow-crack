@@ -363,22 +363,27 @@ spectacle. It is the first candidate if a fourth is ever wanted.
 | Levels   | Content                                                                                            | Hearts |
 | -------- | -------------------------------------------------------------------------------------------------- | ------ |
 | 1-10     | Hand-authored tutorial. Few arrows, short bodies; the wide block is taught at 3.                   | 4      |
-| 11-30    | Generated from here on. 6x6 (7x7 on hard levels), three colours, 2-layer stacks, some wide blocks. | 4      |
-| 31-49    | Four colours, wide blocks common, decoys, colour holds. The real puzzle starts.                    | 4      |
-| 50-300   | Five colours, 7x7 then 8x8, 3-4 layers, longer bent bodies. Most of the climb.                     | 3      |
-| 300-2000 | The full game: 8 columns, up to 10 rows, 4-7 cell bodies, ~80% fill. A plateau with steps.         | 3      |
+| 11-30    | Generated from here on: woven boards, 6x9 to 10x14, 20-45 arrows, three colours.                   | 4      |
+| 31-49    | Four colours, wider blocks with 3-4 layers. The colour choice starts to matter.                   | 4      |
+| 50-300   | Five colours, 11x16 growing to 18x26, 60-130 arrows, deep stacks on wide blocks.                  | 3      |
+| 300-2000 | The full game: 20-24 columns, 34 rows at most, 160-250 arrows, 8-layer blocks. Plateau with steps. | 3      |
 
 One-heart levels (section 1.5) sit on every tenth level from 20 on and are
 the very hard step of the rhythm below, not a band of their own. Level 11, the
 first generated one, already holds as many arrows as the tutorial's last
 board: the teaching is over at 10, and the count climbs from there.
 
-**The curve is a trend plus steps by last digit** (`src/generator/spec.ts`).
-The trend saturates, `1 - e^(-(id - 11) / 300)`, so about two thirds of the
-climb is done by level 300 and nearly all of it by 900. Two thousand levels
-of ever-growing boards would hit the 8-column ceiling long before the end, and
-a player at 1500 should meet the full game, not a bigger one. The trend tops
-out below the maximum so the steps above it still have room at the end.
+**The curve is a trend plus steps by last digit** (`denseSpecFor` in
+`src/generator/spec.ts`). The trend saturates, `1 - e^(-(id - 11) / 300)`, so
+about two thirds of the climb is done by level 300 and nearly all of it by
+900, and a player at 1500 meets the full game. **The board grows with it**,
+from 7 columns at level 11 to 22 at the top of the trend, rows at 1.42 per
+column so the board fills a phone held upright; the steps add up to two
+columns on hard and very hard levels and take two away on a breather, and a
+timed level is one column smaller. This is the genre's own difficulty — a
+woven board where finding the shot is the work (`REFERENCE.md` 1) — and it
+replaced the 8-column ceiling of the first version, whose boards held 10-13
+arrows at level 2000 and read as trivial.
 
 The steps are a rhythm a player can read off the level number:
 
