@@ -156,6 +156,22 @@ the tutorial at 3. Playing every level once before it ships no longer scales;
 it applies to the tutorial and the shaped beats, and the generated range is
 sampled instead.
 
+**Reopened 2026-11-21: large boards.** Played next to the genre leader, the
+8-column boards (10-13 arrows at level 2000) read as trivial. The dense
+generator (`DESIGN.md` 4.2) now builds levels 11-2000 on woven boards that
+grow to 24x34 and about 200 arrows, with wide, deep blocks for colour
+pressure and a construction that no order of play can dead-end, so the hint
+and the stuck check no longer need the solver on those levels. Bomb arrows
+are not placed on dense boards (they would break that guarantee); whether
+they come back in another form is open. The shaped beats (20, 40, 60, 80)
+are still the small hand-authored boards.
+
+**Added 2026-11-22, after a look at the genre's other titles:** boss levels
+(a large silhouette board every 50 levels from 100, `DESIGN.md` 1.10), the
+level word on the HUD and the home button (Hard, Super Hard, Boss, Blitz x2;
+`DESIGN.md` 2), and the blitz score multiplier on timed levels
+(`PROGRESSION.md` 3).
+
 **Done when:** 2000 levels ship, the difficulty curve is monotonic under the
 difficulty model, and CI validates all of them.
 
