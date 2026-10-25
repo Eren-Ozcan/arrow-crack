@@ -25,6 +25,15 @@ const OUTLINE_RATIO = 0.05;
 /** How far towards black an edge sits from the colour it edges (ART.md 1). */
 const EDGE_DARKEN = 0.34;
 /**
+ * The pulse halo (ART.md 6.2, 6.3): a share of the cell, so it fills most of
+ * the arrow's lane, with a floor in CSS pixels past the backing so a 24x34
+ * board's ten-pixel cell still shows it at fit-to-screen. A hint is paid for;
+ * a halo the player cannot find is a hint they did not get.
+ */
+const PULSE_RATIO = 0.62;
+const PULSE_FLOOR_PX = 10;
+const PULSE_ALPHA = 0.55;
+/**
  * How far back towards white the rim of a guide's target block is lifted:
  * enough to pick the block out, not enough to read as a second colour.
  */
@@ -230,8 +239,11 @@ export function drawArrow(
   if (style.pulse) {
     context.save();
     context.strokeStyle = ink;
-    context.globalAlpha = (style.alpha ?? 1) * 0.35 * style.pulse;
-    context.lineWidth = width + outline * 5;
+    context.globalAlpha = (style.alpha ?? 1) * PULSE_ALPHA * style.pulse;
+    context.lineWidth = Math.max(
+      layout.cell * PULSE_RATIO,
+      width + outline * 2 + PULSE_FLOOR_PX,
+    );
     tracePipe(context, points, width / 2);
     context.stroke();
     context.restore();
