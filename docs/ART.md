@@ -489,6 +489,13 @@ ago and may point anywhere on a board they are still reading, so a single
 decay can be over before they look at the right half of it. Under reduced
 motion it is the single decay, which still points at the arrow.
 
+The pulse is a halo in the arrow's own edge colour at 55% opacity, 0.62 of
+a cell wide, and never less than the arrow's backing plus 10 CSS pixels. The
+floor is for the large boards: on a 24x34 board the cell is about ten pixels
+at fit-to-screen, and a halo sized only by the cell (as it was until
+2026-11-22, a few pixels past the backing at 35%) was spent and not seen —
+found on a device, where a hint was charged and nothing on the board moved.
+
 Nothing else marks the arrow — no arc, no label, no dimming of the rest. The
 hint says _this one next_; what happens when it is fired is still read off
 the board.
