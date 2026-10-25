@@ -48,7 +48,7 @@
   "timed.title": "Level {level}: blitz",
   "timed.line": "{seconds} seconds, and a mistake costs five of them. No hearts here, and every point counts double.",
   "boss.title": "Level {level}: boss",
-  "boss.line": "A big board in the shape of a {shape}, and one heart. Restarting is always free.",
+  "boss.line": "A big {shape}-shaped board, and one heart. Restarting is always free.",
   "shape.heart": "heart",
   "shape.star": "star",
   "shape.diamond": "diamond",
