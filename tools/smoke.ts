@@ -805,7 +805,9 @@ const CASES: Case[] = [
   {
     name: "colour-blind nudge: the third wrong-colour tap points at the setting",
     async run(page) {
-      await fresh(page, 11);
+      // Level 11's dense board opens with no wrong-colour shot on it; 13 has
+      // one, and four hearts to spend three of.
+      await fresh(page, 13);
       await misfire(page, 3, "bounced");
       await page.waitFor(
         `${HOOK}.view.coach === "coach.colourBlind"`,
