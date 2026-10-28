@@ -38,6 +38,12 @@
         <meta-data
             android:name="com.google.android.gms.ads.APPLICATION_ID"
             android:value="@string/admob_app_id" />
+
+        <!-- Analytics stays off until the consent flow answers (TELEMETRY.md 2.2);
+             FirebaseAnalyticsDriver turns it on or off from there. -->
+        <meta-data
+            android:name="firebase_analytics_collection_enabled"
+            android:value="false" />
     </application>
 
     <!-- Permissions -->
