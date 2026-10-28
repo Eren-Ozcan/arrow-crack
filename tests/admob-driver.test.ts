@@ -3,10 +3,9 @@ import type { AdmobConsentInfo, AdOptions } from "@capacitor-community/admob";
 import { AD_UNITS, AdMobDriver } from "@/services/admob-driver";
 import type { AdMobLike } from "@/services/admob-driver";
 
-type Consent = Pick<
-  AdmobConsentInfo,
-  "status" | "canRequestAds" | "isConsentFormAvailable"
->;
+type Consent = Pick<AdmobConsentInfo, "status" | "canRequestAds" | "isConsentFormAvailable"> & {
+  privacyOptionsRequirementStatus?: string;
+};
 
 /**
  * A plugin that behaves like the 7.2.0 Android source: `showInterstitial()`
@@ -14,7 +13,13 @@ type Consent = Pick<
  * reward, and the close arrives as an event the test fires by hand.
  */
 function fakePlugin(
-  options: { consent?: Consent; form?: Consent; noFill?: boolean } = {},
+  options: {
+    consent?: Consent;
+    form?: Consent;
+    noFill?: boolean;
+    /** What `requestConsentInfo()` says after the privacy options form. */
+    afterOptions?: Consent;
+  } = {},
 ) {
   const listeners = new Map<string, () => void>();
   const calls: string[] = [];
@@ -23,12 +28,18 @@ function fakePlugin(
   let interstitialSlot = false;
   const info = (c: Consent): AdmobConsentInfo => c as AdmobConsentInfo;
 
+  let optionsShown = false;
   const plugin: AdMobLike = {
     requestConsentInfo: async () => {
       calls.push("requestConsentInfo");
+      if (optionsShown && options.afterOptions) return info(options.afterOptions);
       return info(
         options.consent ?? { status: "NOT_REQUIRED" as never, canRequestAds: true },
       );
+    },
+    showPrivacyOptionsForm: async () => {
+      calls.push("showPrivacyOptionsForm");
+      optionsShown = true;
     },
     showConsentForm: async () => {
       calls.push("showConsentForm");
@@ -117,6 +128,38 @@ describe("AdMob driver — consent before init (ADS.md 2.4)", () => {
     const fake = fakePlugin();
     fake.plugin.requestConsentInfo = () => Promise.reject(new Error("offline"));
     expect(await new AdMobDriver(fake.plugin, { live: false }).prepare()).toBe(false);
+  });
+});
+
+describe("AdMob driver — privacy options (ADS.md 2.4)", () => {
+  it("asks for the Settings row only when the consent answer requires it", async () => {
+    expect((await ready(fakePlugin())).privacyOptionsRequired()).toBe(false);
+    const eea = fakePlugin({
+      consent: {
+        status: "OBTAINED" as never,
+        canRequestAds: true,
+        privacyOptionsRequirementStatus: "REQUIRED",
+      },
+    });
+    expect((await ready(eea)).privacyOptionsRequired()).toBe(true);
+  });
+
+  it("shows the form and answers the consent it leaves behind", async () => {
+    const fake = fakePlugin({
+      consent: {
+        status: "OBTAINED" as never,
+        canRequestAds: true,
+        privacyOptionsRequirementStatus: "REQUIRED",
+      },
+      afterOptions: {
+        status: "OBTAINED" as never,
+        canRequestAds: false,
+        privacyOptionsRequirementStatus: "REQUIRED",
+      },
+    });
+    const driver = await ready(fake);
+    expect(await driver.showPrivacyOptions()).toBe(false);
+    expect(fake.calls).toContain("showPrivacyOptionsForm");
   });
 });
 

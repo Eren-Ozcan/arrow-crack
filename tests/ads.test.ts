@@ -114,6 +114,27 @@ describe("AdService", () => {
     expect(ads.offersContinue()).toBe(false);
   });
 
+  it("offers the privacy options form only through a driver that has one", async () => {
+    const none = new AdService();
+    expect(none.privacyOptionsRequired).toBe(false);
+    expect(await none.showPrivacyOptions()).toBeNull();
+
+    const driver = {
+      ...stubDriver({}),
+      privacyOptionsRequired: () => true,
+      showPrivacyOptions: async () => false,
+    };
+    const ads = new AdService({ driver, storage: memoryStorage() });
+    expect(ads.privacyOptionsRequired).toBe(true);
+    expect(await ads.showPrivacyOptions()).toBe(false);
+
+    const failing = new AdService({
+      driver: { ...driver, showPrivacyOptions: () => Promise.reject(new Error("no form")) },
+      storage: memoryStorage(),
+    });
+    expect(await failing.showPrivacyOptions()).toBeNull();
+  });
+
   it("runs without ads when consent is refused", async () => {
     const driver = stubDriver({ ready: false });
     const ads = new AdService({ driver, storage: memoryStorage() });

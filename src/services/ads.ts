@@ -38,6 +38,13 @@ export interface AdDriver {
    * runs without ads, never a game that does not start.
    */
   prepare(): Promise<boolean>;
+  /**
+   * Whether the consent answer has to stay changeable from Settings — true
+   * for a player the GDPR form applies to (`ADS.md` 2.4).
+   */
+  privacyOptionsRequired?(): boolean;
+  /** Google's privacy options form; resolves with the new `canRequestAds`. */
+  showPrivacyOptions?(): Promise<boolean>;
   showInterstitial(): Promise<AdResult>;
   showRewarded(placement: RewardedPlacement): Promise<AdResult>;
 }
@@ -108,6 +115,27 @@ export class AdService {
 
   get busy(): boolean {
     return this.#inFlight;
+  }
+
+  /** Whether Settings has to carry the privacy choices row (`ADS.md` 2.4). */
+  get privacyOptionsRequired(): boolean {
+    return this.#driver?.privacyOptionsRequired?.() ?? false;
+  }
+
+  /**
+   * Opens the privacy options form and answers the consent it leaves, or
+   * null when there is no form to show. Ads pick the new answer up through
+   * the consent string Google's SDK reads on every request; whether the SDK
+   * is initialised at all is decided once per launch.
+   */
+  async showPrivacyOptions(): Promise<boolean | null> {
+    const show = this.#driver?.showPrivacyOptions;
+    if (!show || this.#inFlight) return null;
+    try {
+      return await show.call(this.#driver);
+    } catch {
+      return null;
+    }
   }
 
   /** Whether the out-of-hearts screen may draw each of its rewarded rows. */

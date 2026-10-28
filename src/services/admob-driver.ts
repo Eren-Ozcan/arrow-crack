@@ -58,6 +58,7 @@ interface ListenerHandle {
 export interface AdMobLike {
   requestConsentInfo(): Promise<AdmobConsentInfo>;
   showConsentForm(): Promise<AdmobConsentInfo>;
+  showPrivacyOptionsForm(): Promise<void>;
   initialize(): Promise<void>;
   prepareInterstitial(options: AdOptions): Promise<unknown>;
   showInterstitial(): Promise<void>;
@@ -84,6 +85,8 @@ export class AdMobDriver implements AdDriver {
   #wait: (ms: number) => Promise<void>;
 
   #interstitialLoaded = false;
+  /** From the last consent answer: whether Settings must offer the form. */
+  #privacyOptionsRequired = false;
   #interstitialLoad: Promise<void> | null = null;
   /** The unit sitting in the plugin's one rewarded slot, if any. */
   #rewardedUnit: string | null = null;
@@ -98,6 +101,17 @@ export class AdMobDriver implements AdDriver {
     this.#live = options.live;
     this.#wait =
       options.wait ?? ((ms) => new Promise((resolve) => setTimeout(resolve, ms)));
+  }
+
+  privacyOptionsRequired(): boolean {
+    return this.#privacyOptionsRequired;
+  }
+
+  async showPrivacyOptions(): Promise<boolean> {
+    await this.#plugin.showPrivacyOptionsForm();
+    const info = await this.#plugin.requestConsentInfo();
+    this.#notePrivacyOptions(info);
+    return info.canRequestAds;
   }
 
   async prepare(): Promise<boolean> {
@@ -154,10 +168,18 @@ export class AdMobDriver implements AdDriver {
       ) {
         info = await this.#plugin.showConsentForm();
       }
+      this.#notePrivacyOptions(info);
       return info.canRequestAds;
     } catch {
       return false;
     }
+  }
+
+  #notePrivacyOptions(info: AdmobConsentInfo): void {
+    // The plugin declares the enum but does not export it from its root;
+    // its value is this string (consent/privacy-options-requirement-status).
+    this.#privacyOptionsRequired =
+      (info.privacyOptionsRequirementStatus as string | undefined) === "REQUIRED";
   }
 
   async #listen(): Promise<void> {
