@@ -1,6 +1,7 @@
 import "./styles.css";
 import { AdMob } from "@capacitor-community/admob";
-import { Capacitor } from "@capacitor/core";
+import { Capacitor, registerPlugin } from "@capacitor/core";
+import { Purchases } from "@revenuecat/purchases-capacitor";
 import { AudioEngine } from "./audio/engine";
 import { audioFocusBridge } from "./audio/focus-plugin";
 import { cuesFor, cuesForWin } from "./audio/script";
@@ -16,7 +17,11 @@ import type { AdResult, RewardedPlacement } from "./services/ads";
 import { AdMobDriver } from "./services/admob-driver";
 import type { AdMobLike } from "./services/admob-driver";
 import { Analytics } from "./services/analytics";
+import { FirebaseAnalyticsDriver } from "./services/firebase-driver";
+import type { FirebaseAnalyticsLike } from "./services/firebase-driver";
 import { IapService } from "./services/iap";
+import { RevenueCatDriver } from "./services/revenuecat-driver";
+import type { PurchasesLike } from "./services/revenuecat-driver";
 import { BUDGETS } from "./solver";
 import { SolverClient } from "./solver/client";
 import {
@@ -62,10 +67,12 @@ const store = new SaveStore();
  * Monetization and analytics (`ADS.md` 2.1, `TELEMETRY.md` 2.1). Drivers are
  * passed only on a device, so on the web every one of these is inert: the
  * game runs the full flow with no ad, no store and no event, which is also
- * what a player who refuses consent gets. IAP and analytics have no driver
- * yet.
+ * what a player who refuses consent gets.
  */
 const iap = new IapService({
+  driver: Capacitor.isNativePlatform()
+    ? new RevenueCatDriver(Purchases as unknown as PurchasesLike)
+    : null,
   onPurchase: (result) =>
     analytics.log({
       name: "purchase",
@@ -91,7 +98,11 @@ const ads = new AdService({
       result,
     }),
 });
-const analytics = new Analytics();
+const analytics = new Analytics({
+  driver: Capacitor.isNativePlatform()
+    ? new FirebaseAnalyticsDriver(registerPlugin<FirebaseAnalyticsLike>("FirebaseAnalytics"))
+    : null,
+});
 /** Which level the two counters below are about. */
 let startedLevelId: number | null = null;
 /** `attempt_no` in the schema: which go at this level this one is. */
@@ -201,6 +212,7 @@ const settings = new SettingsScreen({
   onClose: () => closeSettings(),
   onBuyRemoveAds: () => void buyRemoveAds(),
   onRestore: () => void restorePurchases(),
+  onPrivacyOptions: () => void openPrivacyOptions(),
 });
 
 /**
@@ -233,6 +245,8 @@ function iapState(): SettingsIapState {
     canBuyRemoveAds: iap.canBuy("remove_ads"),
     canRestore: iap.available,
     busy: iap.busy,
+    removeAdsPrice: iap.priceLabel("remove_ads"),
+    privacyOptions: ads.privacyOptionsRequired,
   };
 }
 
@@ -241,6 +255,16 @@ async function buyRemoveAds(): Promise<void> {
   if (iap.busy) return;
   settings.render(store.save.settings, store.save.hints, { ...iapState(), busy: true });
   await iap.purchase("remove_ads");
+  settings.render(store.save.settings, store.save.hints, iapState());
+}
+
+/**
+ * A player who answered the GDPR form can change the answer (`ADS.md` 2.4).
+ * Analytics follows the new answer at once, as it followed the first one.
+ */
+async function openPrivacyOptions(): Promise<void> {
+  const granted = await ads.showPrivacyOptions();
+  if (granted !== null) analytics.setConsent(granted);
   settings.render(store.save.settings, store.save.hints, iapState());
 }
 
@@ -641,23 +665,87 @@ async function useHint(): Promise<void> {
       return;
     }
 
-    if (!ads.offersHintAd()) return;
-    const result = await playRewarded("hint");
-    if (result !== "rewarded" || session !== active) return;
+    if (iap.canBuy("hint_pack")) {
+      openHintsPanel(active, move);
+      return;
+    }
 
-    // The hint is banked before it is spent, so a board that moved during the
-    // ad leaves the player with the hint rather than with nothing.
-    store.update((save) => addHints(save, 1));
-    if (!active.revealHint(move)) return;
-    store.update((save) => spendHint(save));
-    logHint(active.level.id, "ad");
+    if (!ads.offersHintAd()) return;
+    await hintByAd(active, move);
   } finally {
     hintBusy = false;
     refreshHint();
   }
 }
 
-function logHint(levelId: number, source: "balance" | "ad"): void {
+/**
+ * The empty-balance choice when there is a store (`PROGRESSION.md` 4.1): the
+ * rewarded ad for one and the pack for ten, side by side. The clock stops
+ * while the panel is up, since choosing is not playing.
+ */
+function openHintsPanel(active: GameSession, move: string): void {
+  active.suspend();
+  modals.show({
+    kind: "hints",
+    onAd: ads.offersHintAd() ? (): void => void runHint(() => hintByAd(active, move)) : null,
+    onPack: (): void => void runHint(() => hintByPack(active, move)),
+    packPrice: iap.priceLabel("hint_pack"),
+    onClose: () => closeHintsPanel(),
+  });
+}
+
+/** "Not now", or Android back: the board comes back as it was. */
+function closeHintsPanel(): void {
+  modals.close();
+  session?.resumeFromSuspend();
+}
+
+/** One hint payment at a time, with the button waiting it out. */
+async function runHint(pay: () => Promise<void>): Promise<void> {
+  if (hintBusy) return;
+  hintBusy = true;
+  refreshHint();
+  try {
+    await pay();
+  } finally {
+    hintBusy = false;
+    refreshHint();
+  }
+}
+
+async function hintByAd(active: GameSession, move: string): Promise<void> {
+  const result = await playRewarded("hint");
+  if (result !== "rewarded" || session !== active) return;
+
+  // The hint is banked before it is spent, so a board that moved during the
+  // ad leaves the player with the hint rather than with nothing.
+  store.update((save) => addHints(save, 1));
+  if (!active.revealHint(move)) return;
+  store.update((save) => spendHint(save));
+  logHint(active.level.id, "ad");
+}
+
+/** The pack's ten hints (`PROGRESSION.md` 4.1). */
+const HINT_PACK_SIZE = 10;
+
+async function hintByPack(active: GameSession, move: string): Promise<void> {
+  // The store's own sheet covers the board; the clock stays stopped under it.
+  modals.close();
+  try {
+    const result = await iap.purchase("hint_pack");
+    if (result.status !== "purchased") return;
+    // Banked first, like the ad: what was paid for is never lost to a board
+    // that changed or a level that was left.
+    store.update((save) => addHints(save, HINT_PACK_SIZE));
+    if (session !== active || !active.revealHint(move)) return;
+    store.update((save) => spendHint(save));
+    logHint(active.level.id, "iap");
+  } finally {
+    if (session === active) active.resumeFromSuspend();
+  }
+}
+
+function logHint(levelId: number, source: "balance" | "ad" | "iap"): void {
   analytics.log({
     name: "hint_used",
     level_id: levelId,
@@ -671,7 +759,8 @@ function refreshHint(): void {
   hud?.setHint({
     hints: store.save.hints,
     ad: ads.offersHintAd(),
-    busy: hintBusy || ads.busy,
+    pack: iap.canBuy("hint_pack"),
+    busy: hintBusy || ads.busy || iap.busy,
   });
 }
 
@@ -751,6 +840,12 @@ function leaveWin(levelId: number, go: () => void): void {
 function onAndroidBack(): boolean {
   if (settings.isOpen) {
     closeSettings();
+    return true;
+  }
+
+  // The hints panel is a question asked mid-level, not the attempt ending.
+  if (modals.openPanel === "hints") {
+    closeHintsPanel();
     return true;
   }
 
