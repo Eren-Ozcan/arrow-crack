@@ -28,7 +28,12 @@ import {
   zoomAt,
 } from "@/render/camera";
 import type { GuideView } from "@/render/board-renderer";
-import { renderBoard, travelCells } from "@/render/board-renderer";
+import {
+  BOB_PERIOD_MS,
+  bobVisible,
+  renderBoard,
+  travelCells,
+} from "@/render/board-renderer";
 import { cellAt, cellCentre, computeLayout } from "@/render/layout";
 import type { Layout } from "@/render/layout";
 import { blockForArrow, neighbourBlocks } from "@/engine/level";
@@ -148,6 +153,32 @@ const HINT_BEAT_MS = 400;
  * the input lock that goes with it, the camera, and the score. The engine
  * itself stays pure — this is the only place that knows about time.
  */
+/** The idle bob's frame interval, about 15 fps (see `#draw`). */
+const BOB_FRAME_MS = 66;
+
+/**
+ * The bob is for a player who has stopped, and it comes in bursts (ART.md 6):
+ * `BOB_IDLE_MS` after the last touch the arrows swing `BOB_SWINGS` times,
+ * rest `BOB_REST_MS`, and swing again, for as long as nobody touches the
+ * board. A burst fades in over `BOB_FADE_IN_MS` and out over
+ * `BOB_FADE_OUT_MS`; a touch stops it in `BOB_TOUCH_FADE_MS`. While the
+ * player is playing the board is changing anyway, and nothing is drawn for
+ * it.
+ */
+export const BOB_IDLE_MS = 10_000;
+const BOB_SWINGS = 2;
+const BOB_BURST_MS = BOB_SWINGS * BOB_PERIOD_MS;
+export const BOB_REST_MS = 15_000;
+const BOB_FADE_IN_MS = 1_000;
+const BOB_FADE_OUT_MS = 1_000;
+const BOB_TOUCH_FADE_MS = 300;
+
+/** Whether the bob should be showing this long after the last touch. */
+export function bobBurstOn(idleMs: number): boolean {
+  if (idleMs < BOB_IDLE_MS) return false;
+  return (idleMs - BOB_IDLE_MS) % (BOB_BURST_MS + BOB_REST_MS) < BOB_BURST_MS;
+}
+
 export class GameSession {
   readonly level: LevelDef;
 
@@ -219,6 +250,21 @@ export class GameSession {
   /** Set by the UI for anything that is not play: a modal, an ad, a background. */
   #suspended = false;
   #frame = 0;
+  /**
+   * What the canvas shows now, or null when it must be drawn next frame. A
+   * frame with nothing moving and the same inputs as the last one is not
+   * drawn again (`perf:check`).
+   */
+  #drawn: readonly unknown[] | null = null;
+  /** When the last frame that moved only for the idle bob was drawn. */
+  #bobDrawnAt = -Infinity;
+  /** The last touch on the board, or the level's start. */
+  #lastInputAt = performance.now();
+  /** 0-1, how much of the bob is showing (see `BOB_IDLE_MS`). */
+  #bobWeight = 0;
+  #bobWeighedAt = performance.now();
+  /** Whether the canvas shows arrows off their rest position. */
+  #drawnBobbing = false;
   #viewport = { width: 0, height: 0 };
 
   constructor(options: SessionOptions) {
@@ -275,6 +321,7 @@ export class GameSession {
     this.#shotsFired = 0;
     this.#maxMultiplier = 1;
     this.#attemptStartedAt = performance.now();
+    this.#lastInputAt = this.#attemptStartedAt;
     this.#shownBeats.clear();
     this.#coach = null;
     this.#teach("start");
@@ -409,6 +456,17 @@ export class GameSession {
     this.#publish();
   }
 
+  /**
+   * Zooms in on the middle of the board, as a double tap on empty board
+   * there would. Only the dev-build test hook calls it, so `perf:check` can
+   * time the board the way a large one is actually played (ART.md 4).
+   */
+  zoomIn(): void {
+    const centre = { x: this.#viewport.width / 2, y: this.#viewport.height / 2 };
+    this.#camera = toggleZoom(this.#camera, centre, this.#layout, this.#viewport);
+    this.#publish();
+  }
+
   get state(): GameState {
     return this.#state;
   }
@@ -466,6 +524,8 @@ export class GameSession {
 
     this.#viewport = { width, height };
     this.#layout = computeLayout(this.level, this.#viewport);
+    // Resizing the canvas cleared it.
+    this.#drawn = null;
     this.#camera = clampCamera(
       this.#camera,
       this.#layout.bounds,
@@ -540,6 +600,39 @@ export class GameSession {
   }
 
   #draw(now: number): void {
+    const bob =
+      !this.#reducedMotion &&
+      bobVisible(this.#layout.cell * this.#camera.scale) &&
+      this.#weighBob(now) > 0;
+    const animating = this.#animations.length > 0 || this.#pulse !== null;
+    // Everything else the frame is drawn from is replaced, never mutated, so
+    // identity says whether it changed.
+    const inputs = [
+      this.#state,
+      this.#layout,
+      this.#camera,
+      this.#viewport,
+      this.#guide,
+      this.#stickyGuides,
+      this.#showGrid,
+      this.#wrongArrowId,
+    ];
+    const unchanged = this.#drawn?.every((input, i) => input === inputs[i]) ?? false;
+    if (unchanged && !animating) {
+      // The bob is a slow sine about a pixel high: at this rate it moves a
+      // tenth of a pixel a frame and still reads as smooth, for a quarter of
+      // the redraws (`perf:check`).
+      if (bob && now - this.#bobDrawnAt < BOB_FRAME_MS) return;
+      // Still and at rest already; a bob that has just faded out still
+      // needs the one frame that puts the arrows back.
+      if (!bob && !this.#drawnBobbing) return;
+    }
+    this.#drawnBobbing = bob;
+    // An animating frame is never reused: the first frame after it draws the
+    // board at rest.
+    this.#drawn = animating ? null : inputs;
+    if (bob) this.#bobDrawnAt = now;
+
     renderBoard(this.#context, {
       state: this.#state,
       layout: this.#layout,
@@ -565,7 +658,7 @@ export class GameSession {
       showGrid: this.#showGrid,
       colourBlindMode: this.#colourBlindMode,
       wrongArrowId: this.#wrongArrowId,
-      ...(this.#reducedMotion ? {} : { now }),
+      ...(bob ? { now, bobWeight: this.#bobWeight } : {}),
     });
   }
 
@@ -850,7 +943,23 @@ export class GameSession {
     this.#publish();
   }
 
+  /** Moves the bob's weight toward showing or hidden, and returns it. */
+  #weighBob(now: number): number {
+    const elapsed = Math.max(0, now - this.#bobWeighedAt);
+    this.#bobWeighedAt = now;
+    const idleMs = now - this.#lastInputAt;
+    if (bobBurstOn(idleMs)) {
+      this.#bobWeight = Math.min(1, this.#bobWeight + elapsed / BOB_FADE_IN_MS);
+    } else {
+      // A touch stops it at once; the end of a burst lets it settle.
+      const fade = idleMs < BOB_IDLE_MS ? BOB_TOUCH_FADE_MS : BOB_FADE_OUT_MS;
+      this.#bobWeight = Math.max(0, this.#bobWeight - elapsed / fade);
+    }
+    return this.#bobWeight;
+  }
+
   #onPointerDown = (event: PointerEvent): void => {
+    this.#lastInputAt = performance.now();
     this.#canvas.setPointerCapture(event.pointerId);
     for (const gesture of pointerDown(this.#gestures, this.#pointer(event))) {
       this.#handle(gesture, event.timeStamp);
@@ -858,12 +967,14 @@ export class GameSession {
   };
 
   #onPointerMove = (event: PointerEvent): void => {
+    this.#lastInputAt = performance.now();
     for (const gesture of pointerMove(this.#gestures, this.#pointer(event))) {
       this.#handle(gesture, event.timeStamp);
     }
   };
 
   #onPointerUp = (event: PointerEvent): void => {
+    this.#lastInputAt = performance.now();
     for (const gesture of pointerUp(this.#gestures, this.#pointer(event))) {
       this.#handle(gesture, event.timeStamp);
     }

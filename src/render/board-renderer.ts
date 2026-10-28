@@ -2,8 +2,8 @@ import type { Arrow, Block, Cell, GameState } from "@/engine/types";
 import type { AnimationPlan, PhaseProgress } from "./animation";
 import { phaseAt, shakeOffset } from "./animation";
 import type { Camera } from "./camera";
-import { boardToScreen } from "./camera";
-import type { Layout, Point } from "./layout";
+import { boardToScreen, screenToBoard } from "./camera";
+import type { Layout, Point, Rect } from "./layout";
 import { blockRect, cellCentre, cellRect } from "./layout";
 import { glyphInk, paletteEntry, THEME } from "./palette";
 import { burst, hashString, settleOffset } from "./particles";
@@ -61,6 +61,11 @@ export interface RenderInput {
   animations?: readonly ShotAnimation[] | null;
   /** Clock for the idle bob; omitted under reduced motion. */
   now?: number;
+  /**
+   * 0-1, how much of the bob is showing: it fades in once the player has
+   * stopped touching the board and out when they touch it again. Default 1.
+   */
+  bobWeight?: number;
   /** Grid lines help trace a tangle; off by default. */
   showGrid: boolean;
   /** Draws each colour's own shape on top of the colour (ART.md 2.2). */
@@ -70,6 +75,25 @@ export interface RenderInput {
    * another arrow is tapped (ART.md 6).
    */
   wrongArrowId?: string | null;
+}
+
+/** The idle bob's height, as a fraction of a cell (ART.md 6). */
+export const IDLE_BOB_RATIO = 0.02;
+
+/** One full swing of the idle bob, up, down and back: about 5.7 s. */
+export const BOB_PERIOD_MS = 2 * Math.PI * 900;
+
+/**
+ * Below this on-screen height, in CSS px, the bob is a sub-pixel shimmer
+ * nobody sees — and keeping it would mean redrawing the whole board sixty
+ * times a second for it. A large board at fit is under it; zoomed in, or on
+ * a small board, the bob is back.
+ */
+export const MIN_VISIBLE_BOB_PX = 0.5;
+
+/** Whether arrows drawn at this on-screen cell size bob visibly. */
+export function bobVisible(cellOnScreen: number): boolean {
+  return cellOnScreen * IDLE_BOB_RATIO >= MIN_VISIBLE_BOB_PX;
 }
 
 export function renderBoard(context: CanvasRenderingContext2D, input: RenderInput): void {
@@ -87,15 +111,52 @@ export function renderBoard(context: CanvasRenderingContext2D, input: RenderInpu
   context.translate(camera.offset.x, camera.offset.y);
   context.scale(camera.scale, camera.scale);
 
-  drawBoardSurface(context, layout, input.showGrid, input.state.level.mask);
+  // Zoomed in on a large board most of it is off screen; what cannot be seen
+  // is not drawn (`perf:check`).
+  const visible = visibleBoardRect(input);
+  drawBoardSurface(context, layout, input.showGrid, input.state.level.mask, visible);
   drawBlocks(context, input);
-  drawArrows(context, input);
+  drawArrows(context, input, visible);
   for (const guide of input.guides ?? []) drawGuide(context, input, guide);
 
   drawFloatingScore(context, input);
   context.restore();
 
   for (const guide of input.guides ?? []) drawEdgeMarker(context, input, guide);
+}
+
+/**
+ * The part of the board on screen, in board space, with a cell of margin so
+ * a bobbing or shaking arrow at the edge is never clipped by the cull.
+ */
+function visibleBoardRect(input: RenderInput): Rect {
+  const topLeft = screenToBoard(input.camera, { x: 0, y: 0 });
+  const bottomRight = screenToBoard(input.camera, {
+    x: input.viewport.width,
+    y: input.viewport.height,
+  });
+  const margin = input.layout.cell;
+  return {
+    x: topLeft.x - margin,
+    y: topLeft.y - margin,
+    width: bottomRight.x - topLeft.x + margin * 2,
+    height: bottomRight.y - topLeft.y + margin * 2,
+  };
+}
+
+function cellVisible(layout: Layout, cell: Cell, visible: Rect): boolean {
+  const rect = cellRect(layout, cell);
+  return (
+    rect.x + rect.width >= visible.x &&
+    rect.x <= visible.x + visible.width &&
+    rect.y + rect.height >= visible.y &&
+    rect.y <= visible.y + visible.height
+  );
+}
+
+/** Whether any cell of the arrow's path is on screen. */
+function arrowVisible(layout: Layout, arrow: Arrow, visible: Rect): boolean {
+  return arrow.path.some((cell) => cellVisible(layout, cell, visible));
 }
 
 /** Board kick on a bounce, as a fraction of a cell. */
@@ -136,6 +197,7 @@ function drawBoardSurface(
   layout: Layout,
   showGrid: boolean,
   mask: readonly Cell[] | undefined,
+  visible: Rect,
 ): void {
   context.save();
   context.fillStyle = THEME.board;
@@ -164,7 +226,7 @@ function drawBoardSurface(
     );
   }
 
-  drawBoardDots(context, layout, mask);
+  drawBoardDots(context, layout, mask, visible);
 
   if (showGrid) {
     if (mask) {
@@ -206,18 +268,22 @@ function drawBoardDots(
   context: CanvasRenderingContext2D,
   layout: Layout,
   mask: readonly Cell[] | undefined,
+  visible: Rect,
 ): void {
   const cells = mask ?? allCells(layout);
   const radius = layout.cell * 0.045;
 
+  // One path and one fill for every dot: a 24x34 board is 816 of them.
   context.save();
   context.fillStyle = THEME.boardDot;
+  context.beginPath();
   for (const cell of cells) {
+    if (!cellVisible(layout, cell, visible)) continue;
     const centre = cellCentre(layout, cell);
-    context.beginPath();
+    context.moveTo(centre.x + radius, centre.y);
     context.arc(centre.x, centre.y, radius, 0, Math.PI * 2);
-    context.fill();
   }
+  context.fill();
   context.restore();
 }
 
@@ -423,20 +489,28 @@ function innerDirection(side: Block["side"]): Point {
   }
 }
 
-function drawArrows(context: CanvasRenderingContext2D, input: RenderInput): void {
+function drawArrows(
+  context: CanvasRenderingContext2D,
+  input: RenderInput,
+  visible: Rect,
+): void {
   const { state, layout, pulse } = input;
   const playing = livePhases(input);
   const animated = new Set(playing.map(({ animation }) => animation.plan.arrow.id));
 
   for (const arrow of state.arrows) {
     if (animated.has(arrow.id)) continue;
+    if (!arrowVisible(layout, arrow, visible)) continue;
 
     // Every arrow bobs: a blocked one is drawn exactly like any other, and
     // what it runs into is read off the board or off the hold guide.
     const bob =
       input.now === undefined
         ? 0
-        : Math.sin(input.now / 900 + hashId(arrow.id)) * layout.cell * 0.02;
+        : Math.sin((input.now / BOB_PERIOD_MS) * 2 * Math.PI + hashId(arrow.id)) *
+          layout.cell *
+          IDLE_BOB_RATIO *
+          (input.bobWeight ?? 1);
 
     drawArrow(context, layout, arrow, {
       pulse: pulse?.arrowIds.includes(arrow.id) ? 1 - pulse.t : 0,
