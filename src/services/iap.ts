@@ -16,6 +16,8 @@ export type ProductId = "remove_ads" | "hint_pack";
 export type PurchaseResult =
   | { status: "purchased"; product: ProductId; price: number; currency: string }
   | { status: "cancelled" }
+  /** The account already had it, e.g. after an unrestored reinstall. */
+  | { status: "owned" }
   | { status: "unavailable" };
 
 export interface IapDriver {
@@ -24,6 +26,12 @@ export interface IapDriver {
   purchase(product: ProductId): Promise<PurchaseResult>;
   /** The Settings row (`DESIGN.md` 6); returns what the account owns. */
   restore(): Promise<ProductId[]>;
+  /**
+   * The store's own localized price text, e.g. "₺149,99" or "$4.99", or null
+   * before the store has answered. Never a price of ours: a hardcoded one
+   * shows Turkish lira to a player paying in dollars.
+   */
+  priceLabel?(product: ProductId): string | null;
 }
 
 export interface IapServiceOptions {
@@ -69,13 +77,24 @@ export class IapService {
     return this.#owned.has("remove_ads");
   }
 
+  /** The store's price text, or null: the caller shows the row without one. */
+  priceLabel(product: ProductId): string | null {
+    return this.#driver?.priceLabel?.(product) ?? null;
+  }
+
   owns(product: ProductId): boolean {
     return this.#owned.has(product);
   }
 
-  /** Available when there is a store to buy from and it is not already owned. */
+  /**
+   * Available when there is a store to buy from, it has priced the product,
+   * and it is not already owned. A product the store has not answered for is
+   * not offered: a button that opens no purchase sheet is worse than none.
+   */
   canBuy(product: ProductId): boolean {
-    if (this.#driver === null) return false;
+    const driver = this.#driver;
+    if (driver === null) return false;
+    if (driver.priceLabel && driver.priceLabel(product) === null) return false;
     return product === "hint_pack" || !this.#owned.has(product);
   }
 
@@ -90,6 +109,8 @@ export class IapService {
         // is remembered here.
         if (product !== "hint_pack") this.#owned.add(product);
         this.#onPurchase?.(result);
+      } else if (result.status === "owned" && product !== "hint_pack") {
+        this.#owned.add(product);
       }
       return result;
     } catch {
