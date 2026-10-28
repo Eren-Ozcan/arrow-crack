@@ -215,7 +215,8 @@ the spec for this milestone.
 
 **Started.** The facade layer, the frequency rules, the full event schema,
 the three rewarded placements and the Android back button are in and tested,
-and the AdMob driver is wired. RevenueCat and Firebase still have no driver.
+and the AdMob and RevenueCat drivers are wired, with the hint pack offered
+from the hint button. Firebase Analytics is wired; Remote Config is not.
 See `ADS.md` 2.0 for what exists and what is left.
 
 - `services/ads.ts`, `services/iap.ts`, `services/analytics.ts` facades,

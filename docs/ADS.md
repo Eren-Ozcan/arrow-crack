@@ -115,7 +115,8 @@ here from the start so the trigger is one single function with no back door.
 ### 2.0 What exists today
 
 The facade layer and every rule above it are written and tested, and the
-AdMob driver is wired on Android. RevenueCat and Firebase are not wired yet.
+AdMob and RevenueCat drivers are wired on Android, and so is the Firebase
+Analytics driver (`TELEMETRY.md` 2.0).
 
 - `src/state/ad-state.ts` — the shared cooldown, its corrupt-stamp handling,
   and the per-attempt caps, as pure functions (`tests/ads.test.ts`).
@@ -128,6 +129,25 @@ AdMob driver is wired on Android. RevenueCat and Firebase are not wired yet.
   (`tests/admob-driver.test.ts`). Section 2.1 lists what the plugin does
   that its docs do not say.
 - `src/services/iap.ts` — `IapService` over an `IapDriver`, same shape.
+- `src/services/revenuecat-driver.ts` — `RevenueCatDriver`, the `IapDriver`
+  on a device, written against `@revenuecat/purchases-capacitor` 11.3
+  (`tests/revenuecat-driver.test.ts`). It buys through the `default`
+  offering's packages, reads ownership from the `ads_removed` entitlement,
+  answers a cancel (`code` "1") as cancelled and an already-owned
+  `remove_ads` (`code` "6") as owned with no `purchase` event, and hands the
+  store's own localized price text to the screens. **No price of ours is
+  ever shown**, and a product the store has not priced is not offered at
+  all (`IapService.canBuy`): with no offering — offline, or before the Play
+  Console products exist — the Settings buy row is absent and the hint
+  button plays its ad directly, as on the web. Seen on the device
+  2026-11-23: the SDK configures and reads the account, and the offering
+  fails with `PRODUCT_NOT_FOUND` until the products exist in Play Console.
+- The hint pack: with a store, an empty balance turns the hint button into
+  "Hint +", which opens the hints panel — the rewarded ad for +1 (while the
+  attempt's cap allows) beside the pack for +10 at the store's price, and
+  "Not now". The clock stops while it is up, and Android back closes it
+  without ending the attempt. A bought pack is banked before the hint is
+  spent and logged as `hint_used` with `source: "iap"`.
 - `src/services/analytics.ts` — the `TELEMETRY.md` 2.3 schema as a typed
   union, the consent gate and the 20-per-attempt `mistake` cap.
 - `src/main.ts` — consent boot, the whole event schema of
@@ -149,14 +169,19 @@ AdMob driver is wired on Android. RevenueCat and Firebase are not wired yet.
   build, same convention as the rewarded rows on the fail screen.
 
 **What is left**, in order: the open items of the console checklist in
-section 3, and a Settings row for `showPrivacyOptionsForm()` so a player in
-the EEA can change their consent later; the RevenueCat driver and its products, including the hint pack
-purchase trigger from the hint button (`PROGRESSION.md` 4.1/4.3 — the button
-currently only offers the balance or the rewarded ad, never the IAP) and the
-`iap` source of `hint_used` that comes with it; and the Firebase Analytics
-driver. AdMob, RevenueCat and Firebase console setup was all done 2026-09-24
-(sections 2.7, 3; `TELEMETRY.md` 2.0) — `google-services.json` is already in
-`android/app/` — what remains is wiring the three drivers to them.
+section 3, and a sandbox purchase on a device, which waits for the Play
+Console listing and the service account in section 2.7. AdMob, RevenueCat
+and Firebase console setup was done 2026-09-24 (sections 2.7, 3;
+`TELEMETRY.md` 2.0), and all three drivers are now wired to it.
+
+- **Privacy choices** (2026-11-23): when the consent answer says
+  `privacyOptionsRequirementStatus` is `REQUIRED` — a player the GDPR form
+  applies to — Settings carries a "Privacy choices" button beside the
+  policy link, which opens `showPrivacyOptionsForm()`. Analytics follows the
+  new answer at once; ads follow it through the consent string Google's SDK
+  reads on each request, and whether the SDK is initialised at all is
+  decided once per launch. The row needs the GDPR message campaign
+  (section 2.4) and a device in the EEA, or UMP debug geography, to be seen.
 
 ### 2.1 Module shape
 
@@ -272,8 +297,9 @@ Google auth — see `STUDIO.md`). Platform: Capacitor.
 - Store Status on both products reads "Could not check" — expected until the
   above is wired and the products are mirrored in Play Console's in-app
   products/subscriptions.
-- `hint_used`'s `iap` source (from `TELEMETRY.md` 2.3) is not wired in code
-  yet — this session only set up the console side.
+- The `hint_pack` price is not set yet; it goes in with the Play Console
+  in-app product, and must look small next to `remove_ads`
+  (`PROGRESSION.md` 4.3).
 
 ---
 

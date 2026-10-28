@@ -312,6 +312,13 @@ difficulty we created.
 - The hint button carries a visible `AD` badge when the next tap would play
   an ad, and shows the balance when it would spend one. The player always
   knows which of the two is about to happen before they touch it.
+- Where there is a store, an empty balance shows "Hint +" instead of the
+  badge, and the tap opens the hints panel: the rewarded ad for +1 (while
+  the per-attempt cap allows) beside the pack for +10 at the store's own
+  price, and "Not now". The ad is one tap further away there, and in
+  exchange the player chooses between the two instead of being handed one.
+  The clock stops while the panel is up. Without a store (the web build) the
+  button keeps the `AD` badge and plays the ad directly.
 
 ### 4.3 The IAP
 
