@@ -15,6 +15,8 @@ export interface SettingsHandlers {
   onBuyRemoveAds: () => void;
   /** The Settings row a reinstalled player needs (`ADS.md` 2.6). */
   onRestore: () => void;
+  /** Google's privacy options form, for a player the GDPR form applied to. */
+  onPrivacyOptions: () => void;
 }
 
 /** What the purchases row needs to know, asked of `IapService` (`ADS.md` 2.6). */
@@ -26,9 +28,18 @@ export interface SettingsIapState {
   canRestore: boolean;
   /** A purchase or restore is in flight; both rows wait for it. */
   busy: boolean;
+  /**
+   * The store's localized price for `remove_ads`, or null before it has
+   * answered — then the button says "Buy" alone rather than a price of ours.
+   */
+  removeAdsPrice: string | null;
+  /**
+   * The consent answer must stay changeable here (`ADS.md` 2.4). Not a
+   * purchase, but it rides with them: it comes from the ad service, and is
+   * absent on the web and outside the EEA alike.
+   */
+  privacyOptions: boolean;
 }
-
-const REMOVE_ADS_PRICE = "₺149,99";
 
 /** Every setting that is a plain on/off row. */
 type BooleanSetting = {
@@ -60,6 +71,8 @@ export class SettingsScreen {
     canBuyRemoveAds: false,
     canRestore: false,
     busy: false,
+    removeAdsPrice: null,
+    privacyOptions: false,
   };
 
   constructor(handlers: SettingsHandlers) {
@@ -129,8 +142,10 @@ export class SettingsScreen {
       const row = element("div", "settings-row");
       const label = element("span");
       label.textContent = t("settings.removeAds");
-      const buy = button(t("settings.removeAdsBuy", { price: REMOVE_ADS_PRICE }), () =>
-        this.#handlers.onBuyRemoveAds(),
+      const price = this.#iap.removeAdsPrice;
+      const buy = button(
+        price === null ? t("settings.removeAdsBuyPlain") : t("settings.removeAdsBuy", { price }),
+        () => this.#handlers.onBuyRemoveAds(),
       );
       buy.disabled = this.#iap.busy;
       row.append(label, buy);
@@ -198,6 +213,9 @@ export class SettingsScreen {
     link.textContent = t("settings.privacy");
 
     row.append(link);
+    if (this.#iap.privacyOptions) {
+      row.append(button(t("settings.privacyOptions"), () => this.#handlers.onPrivacyOptions()));
+    }
     return row;
   }
 

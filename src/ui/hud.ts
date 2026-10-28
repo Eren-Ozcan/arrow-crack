@@ -51,6 +51,12 @@ export interface HintState {
   hints: number;
   /** True when a tap would instead play a rewarded ad for one. */
   ad: boolean;
+  /**
+   * True when the store sells the hint pack: an empty balance then opens the
+   * hints panel, which offers the ad and the pack side by side
+   * (`PROGRESSION.md` 4.1).
+   */
+  pack: boolean;
   /** True while an ad or a search is in flight: the button waits it out. */
   busy: boolean;
 }
@@ -211,12 +217,17 @@ export class Hud {
    */
   setHint(state: HintState): void {
     const spends = state.hints > 0;
-    this.#hint.hidden = !spends && !state.ad;
+    this.#hint.hidden = !spends && !state.ad && !state.pack;
     this.#hint.disabled = state.busy;
-    this.#hint.classList.toggle("is-ad", !spends);
+    // With a store, an empty balance opens a panel rather than an ad, so the
+    // button must not promise an ad it will not play.
+    const adNext = !spends && !state.pack;
+    this.#hint.classList.toggle("is-ad", adNext);
     this.#hint.textContent = spends
       ? t("hud.hint", { hints: state.hints })
-      : t("hud.hintAd");
+      : adNext
+        ? t("hud.hintAd")
+        : t("hud.hintMore");
   }
 }
 

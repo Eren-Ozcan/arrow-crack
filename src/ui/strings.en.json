@@ -21,6 +21,12 @@
   "hud.back": "Back",
   "hud.hint": "Hint {hints}",
   "hud.hintAd": "Hint AD",
+  "hud.hintMore": "Hint +",
+  "hints.title": "Out of hints",
+  "hints.ad": "+1 hint",
+  "hints.pack": "+10 hints — {price}",
+  "hints.packPlain": "+10 hints",
+  "hints.close": "Not now",
 
   "win.perfectBadge": "Perfect",
 
@@ -91,6 +97,8 @@
   "settings.hints": "Hints",
   "settings.removeAds": "Remove ads",
   "settings.removeAdsBuy": "Buy — {price}",
+  "settings.removeAdsBuyPlain": "Buy",
+  "settings.privacyOptions": "Privacy choices",
   "settings.removeAdsOwned": "Ads removed",
   "settings.restore": "Restore purchases",
 

@@ -92,7 +92,22 @@ export interface OneHeartPanel {
   onStart: () => void;
 }
 
+/**
+ * An empty balance with a store to buy from (`PROGRESSION.md` 4.1): the ad
+ * and the pack side by side, so the player picks which one happens.
+ */
+export interface HintsPanel {
+  kind: "hints";
+  /** Null once the attempt has spent its hint ads (`ADS.md` 1.3). */
+  onAd: (() => void) | null;
+  onPack: () => void;
+  /** The store's own price text, or null before it answered. */
+  packPrice: string | null;
+  onClose: () => void;
+}
+
 export type Panel =
+  | HintsPanel
   | WinPanel
   | LostPanel
   | OutOfTimePanel
@@ -255,6 +270,21 @@ export class Modals {
         line.textContent = t("resume.line");
 
         card.append(title, line, primary(t("resume.button"), panel.onResume));
+        break;
+      }
+
+      case "hints": {
+        const title = element("h2");
+        title.textContent = t("hints.title");
+
+        card.append(title);
+        if (panel.onAd) card.append(adButton(t("hints.ad"), panel.onAd));
+        const pack =
+          panel.packPrice === null
+            ? t("hints.packPlain")
+            : t("hints.pack", { price: panel.packPrice });
+        card.append(button(pack, panel.onPack));
+        card.append(button(t("hints.close"), panel.onClose));
         break;
       }
 
