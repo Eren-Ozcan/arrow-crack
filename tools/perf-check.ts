@@ -33,9 +33,12 @@ const SECONDS = Number(flag(argv, "seconds") ?? "4");
 const VIEWPORT = { width: 360, height: 780, deviceScaleFactor: 3 };
 const HOOK = "window.__arrowCrack";
 
-/** The smallest board, and the one with the most arrows in the bundle. */
+/**
+ * The smallest board, and the one with the most arrows in the bundle: 248 on
+ * a 24x34 dense board since the large boards (`DESIGN.md` 4.2).
+ */
 const LIGHT_LEVEL = 1;
-const HEAVY_LEVEL = 809;
+const HEAVY_LEVEL = 1990;
 
 const BUDGET = {
   /** Main-thread time on the heavy board over the light one. */
@@ -53,7 +56,7 @@ const BUDGET = {
 const LEAK_CYCLES = 20;
 
 /** Main-thread milliseconds per wall-clock second while the board sits idle. */
-async function busyPerSecond(page: Page, level: number): Promise<number> {
+async function busyPerSecond(page: Page, level: number, zoomed = false): Promise<number> {
   await page.goto(`${BASE}/?level=${level}`);
   await page.waitFor(`${HOOK}.view?.levelId === ${level}`, `level ${level}`);
   // Past the pre-level warning, if the level has one: it suspends nothing
@@ -61,6 +64,9 @@ async function busyPerSecond(page: Page, level: number): Promise<number> {
   if (await page.eval(`${HOOK}.panel`)) {
     await page.eval(`document.querySelector(".modal .is-primary")?.click()`);
   }
+  // A large board is read whole at fit and played zoomed in (ART.md 4), and
+  // zoomed in is where the idle bob comes back: both are timed.
+  if (zoomed) await page.eval(`${HOOK}.zoomIn()`);
   await sleep(800);
 
   const read = async (): Promise<number> => {
@@ -153,12 +159,16 @@ async function main(): Promise<void> {
 
     const light = await busyPerSecond(page, LIGHT_LEVEL);
     const heavy = await busyPerSecond(page, HEAVY_LEVEL);
-    const ratio = heavy / Math.max(light, 1);
+    const zoomed = await busyPerSecond(page, HEAVY_LEVEL, true);
+    const ratio = Math.max(heavy, zoomed) / Math.max(light, 1);
     console.log(
       `  info main thread, level ${LIGHT_LEVEL} idle           ${light.toFixed(1).padStart(10)} ms/s`,
     );
     console.log(
-      `  info main thread, level ${HEAVY_LEVEL} idle         ${heavy.toFixed(1).padStart(10)} ms/s`,
+      `  info main thread, level ${HEAVY_LEVEL} idle        ${heavy.toFixed(1).padStart(10)} ms/s`,
+    );
+    console.log(
+      `  info main thread, level ${HEAVY_LEVEL} zoomed      ${zoomed.toFixed(1).padStart(10)} ms/s`,
     );
     report(
       "heavy board over light board",

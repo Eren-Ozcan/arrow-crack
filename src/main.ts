@@ -912,6 +912,7 @@ function exposeTestHook(): void {
       arrowIds: () => session?.state.arrows.map((arrow) => arrow.id) ?? [],
       tapPointOf: (arrowId: string) => session?.tapPointOf(arrowId) ?? null,
       cellSize: () => session?.cellSize ?? null,
+      zoomIn: () => session?.zoomIn(),
       /** The next optimal move, from the same worker the hint uses. */
       nextMove: () => session?.findHint() ?? Promise.resolve(null),
       /**
