@@ -331,7 +331,8 @@ trace a long body will want to lean in. The board behaves like a photo.
 - **Pinch to zoom**, 1x to 3x — or further on a large board, as far as a
   cell needs to reach 48dp. **Double-tap** toggles between fit and 2x, or
   that tap floor if 2x falls short of it, centred on the tapped point. A
-  24-column board is read whole at fit (a cell near 12dp) and played zoomed. **Drag to pan** while zoomed. Pan is clamped
+  large board is read whole at fit (a cell of 11-12dp at 360dp; the boss
+  silhouettes are the widest, at ~11.3dp) and played zoomed. **Drag to pan** while zoomed. Pan is clamped
   so the board plus its frame can never be pushed fully off screen.
 - Zoom resets to fit on level start, on restart, and when the win or fail
   panel opens. Nobody should meet a celebration through a zoomed corner.
@@ -406,7 +407,7 @@ colour and nothing else.
 
 | State             | Treatment                                                                                                                                             |
 | ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Idle, fireable    | Full color, full outline, slow idle bob                                                                                                               |
+| Idle, fireable    | Full color, full outline, slow idle bob once the player pauses                                                                                        |
 | Hearts            | Filled hearts, never droplets or pips; a lost heart drains and stays visible as an empty outline, so the cost is legible at a glance                  |
 | **Blocked**       | Drawn exactly like a fireable arrow. What stops it is read off the board, or off the hold guide, which stops at the obstruction                       |
 | Press and hold    | Exit ray guide + target block outline (section 3.1)                                                                                                   |
@@ -417,9 +418,39 @@ colour and nothing else.
 | Cracked           | One hairline across the face in the colour's own dark, half the weight of the edge — damage that does not shout over the colour it is matched against |
 | Block destroyed   | Full shatter, the frame gap stays visible so the empty lane is obvious                                                                                |
 | Stuck panel       | Board dims, no failure language — "No moves left", free restart                                                                                       |
-| Combo step up     | Multiplier badge grows and pulses, floating score off the peeled block. **No text over the board** (`PROGRESSION.md` 2.1)                             |
-| Combo break       | Badge shrinks back to x1. No sting, no red — the heart already delivered the bad news                                                                 |
-| Timed level       | A clock replaces the hearts in the HUD; under 10 seconds it pulses. Never a heartbeat sound stacked on the music                                      |
+
+**The idle bob is for a player who has stopped, and it comes in bursts.**
+Ten seconds after the last touch on the board the arrows swing twice (two
+full swings, ~11 s, fading in over a second and settling over a second),
+rest 15 s, and swing twice again, for as long as nobody touches the board.
+A touch stops it in 0.3 s. While the player is playing, the board is
+changing anyway and the bob would only cost: on the POT-LX1, level 13 with
+a touch every 2 s went from 67% of a core to 25% (2026-11-23), and a
+waiting board now spends 57% of each cycle at rest (15 s of 26) instead of all of it swinging (`tests/bob.test.ts` holds the timings).
+
+**The idle bob and the frame rate.** The bob is 2% of a cell, a slow sine
+(about 5.6 s a cycle). Two rules keep it from costing a board's whole frame
+budget (`perf:check`, 2026-11-23: level 1990 went from ~100% of the main
+thread at idle to under 10% at fit and ~20% zoomed):
+
+- Under 0.5 CSS px on screen — a cell under 25dp, which is every large
+  board at fit — it is not drawn at all: it would be a sub-pixel shimmer.
+  Zoomed in, it comes back.
+- A frame that moves only for the bob is drawn at about 15 fps; at that
+  speed it moves a tenth of a pixel a frame. Anything else that moves —
+  a shot, a shatter, the pulse, a pan — draws every frame, and a board with
+  nothing moving and nothing changed is not redrawn at all. Off-screen
+  arrows and dots are culled when zoomed.
+
+On the POT-LX1 (Mali-G51), level 13 at rest went from 45 redraws a second
+— short of 60, with the WebView's main thread 94% busy — and 300% of one
+core across the app and its renderer, to 15 redraws, 52% and 167%. A
+redraw there costs ~6.5ms of script and about four times that again
+outside it, so the bob at 15 fps is still the larger part of a small
+board's idle cost; reduced motion takes it to ~12%.
+| Combo step up | Multiplier badge grows and pulses, floating score off the peeled block. **No text over the board** (`PROGRESSION.md` 2.1) |
+| Combo break | Badge shrinks back to x1. No sting, no red — the heart already delivered the bad news |
+| Timed level | A clock replaces the hearts in the HUD; under 10 seconds it pulses. Never a heartbeat sound stacked on the music |
 
 ### 6.0 The wrong arrow stays red
 
@@ -676,6 +707,13 @@ written against).
   is the visible margin; an 8-column board draws at ~32.5dp at 360dp.
   `npm run layout:check` holds the floor on the real canvas at every phone
   size, so a change to the panel that eats the cell fails there.
+
+  Re-measured on 2026-11-23 for the large boards (milestone 5 reopened): at
+  360dp a non-boss level near 2000 draws at ~12.3dp and every boss from 250
+  on at ~11.3dp (13.3dp at 412dp). The fit cell is for reading the board
+  whole; play happens zoomed, where the camera takes a cell to 48dp. The
+  `layout:check` floor is 11dp and its board list includes level 2000, so a
+  wider boss fails there.
 
 - **10.5 tangle.** No ambiguity found on 67 in either mode.
 - **On the device**: taps, the win panel, stars and the commentary line all

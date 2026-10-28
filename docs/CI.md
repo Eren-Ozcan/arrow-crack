@@ -170,8 +170,9 @@ path. The hook is stripped from a production build.
   inside a box that scrolls is judged by size only. Reported without
   failing: buttons under 44dp, and everything at 320x640, which is below the
   360dp the layout is held to.
-- **`npm run perf:check`** — main-thread time on the busiest board against the
-  smallest (a ratio, because a desktop is not a phone), listeners, DOM nodes
+- **`npm run perf:check`** — main-thread time on the busiest board (level
+  1990, 248 arrows), at fit and zoomed in, against the smallest (a ratio,
+  because a desktop is not a phone), listeners, DOM nodes
   and heap after twenty level exits (absolute, and a session that forgets to
   unhook itself shows up here), and the hint round trip on the busiest board.
 
