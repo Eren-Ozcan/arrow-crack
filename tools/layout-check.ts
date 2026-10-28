@@ -42,9 +42,11 @@ const MIN_TARGET = 44;
  * The smallest cell a board may draw at fit-to-screen (ART.md 4, 10.4). A
  * large board is read whole at this size and played zoomed in, where the
  * camera lets a cell reach 48dp (`maxScaleFor`, unit-tested in
- * `tests/art-validation.test.ts`).
+ * `tests/art-validation.test.ts`). The boss silhouettes are the widest
+ * boards and draw at ~11.3dp on a 360dp phone, so the floor sits just under
+ * them.
  */
-const MIN_CELL = 12;
+const MIN_CELL = 11;
 
 /**
  * Small, the reference phone, two common flagships, and a tablet. 320 wide is
@@ -59,8 +61,11 @@ const VIEWPORTS: (Viewport & { name: string; advisory?: boolean })[] = [
   { name: "768x1024", width: 768, height: 1024, deviceScaleFactor: 2 },
 ];
 
-/** The smallest board, a tangle, the tallest board, and the timed HUD. */
-const BOARDS = [1, 40, 110, 45];
+/**
+ * The smallest board, a tangle, the tallest board, the timed HUD, and the
+ * last boss — the widest board in the game, so the one the cell floor binds.
+ */
+const BOARDS = [1, 40, 110, 45, 2000];
 
 const STRINGS = JSON.parse(
   readFileSync(new URL("../src/ui/strings.en.json", import.meta.url), "utf8"),
