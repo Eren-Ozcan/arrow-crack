@@ -18,9 +18,10 @@ string is written assuming it will be.
 | In-app / spoken name | Arrow Crack                                                                                                  |
 | Package id           | `com.yilkgames.arrowcrack` (studio convention, matching `com.yilkgames.telve`, `com.yilkgames.cosmicrumble`) |
 | Category             | Puzzle                                                                                                       |
-| Content rating       | Expected PEGI 3 / Everyone — no violence, no chat, no user content                                           |
+| Content rating       | IARC, 2026-11-23: PEGI 3, ESRB Everyone, ClassInd 14+ (in-game purchases) — no violence, no chat             |
 | Developer            | Yilk Games (`yilkgamesstudio@gmail.com`)                                                                     |
 | Licence              | Proprietary, `UNLICENSED`, same as cengeBulmaca                                                              |
+| Play Console app id  | `4972183289618112612` (created 2026-11-23; target audience 13-15, 16-17, 18+)                                |
 
 ## 2. Short description (80 char limit)
 
@@ -63,11 +64,18 @@ soup, no wall of emoji.
 > **No ads in the middle of a puzzle**
 > One ad when you finish a level and leave the screen. None while you play,
 > none when you fail, none when you open the app. Watch one by choice for an
-> extra heart or a hint — or buy Remove Ads once and never see another.
+> extra heart or a hint — or buy Remove Ads once and never see one you did
+> not ask for.
 >
 > **Plays anywhere**
-> Fully offline. No account, no login, no location. Colour-blind friendly by
-> default: every colour carries its own shape, always on.
+> Fully offline. No account, no login. Colour-blind friendly by default:
+> every colour carries its own shape, always on.
+
+The listing says nothing about location on purpose: AdMob derives an
+approximate location from the IP address, and the Data Safety form declares
+it (section 6), so "no location" would contradict the form. Remove Ads turns
+off the interstitial only; the rewarded ads stay, opt-in, which is why the
+line promises no ad "you did not ask for" rather than none at all.
 
 ## 4. ASO
 
@@ -117,14 +125,23 @@ The site does not deploy on push — it needs
 
 Data Safety answers:
 
-- **Collected:** advertising ID (ads), app activity and diagnostics
-  (analytics), purchase history (IAP).
-- **Not collected:** location, contacts, messages, photos, files, name,
-  email, anything user-generated. There are no accounts.
-- Shared with third parties: the advertising ID with Google AdMob only.
+- **Collected:** device or other IDs (advertising and analytics),
+  approximate location (AdMob, from the IP address, advertising), app
+  interactions (analytics), purchase history (IAP, app functionality).
+- **Shared:** the advertising ID and the approximate location with Google
+  AdMob (advertising); purchase history with RevenueCat (studio convention,
+  `STUDIO.md`). App interactions are not shared.
+- **Not collected:** precise location, contacts, messages, photos, files,
+  name, email, diagnostics (there is no crash reporting), anything
+  user-generated. There are no accounts.
+- All of it is required (no in-app toggle; outside the EEA/UK it is not a
+  choice) and none of it is processed ephemerally.
+- Entered in Play Console 2026-11-23.
 - Encrypted in transit: yes. Deletion request: yes, via the URL above.
-- A cleaner card than the incumbent's, which declares location and personal
-  info sharing (`REFERENCE.md` 2.3). It is worth keeping that way.
+- Still a cleaner card than the incumbent's, which declares location
+  and personal info sharing (`REFERENCE.md` 2.3): ours has no personal info
+  at all, and its only location is AdMob's IP-derived approximate one. It is
+  worth keeping that way.
 
 ## 7. Review replies
 
