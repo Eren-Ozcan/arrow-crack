@@ -278,7 +278,7 @@ further updates to the app until Play support resets the upload key.
   **Status 2026-11-23:** the upload key (`arrowcrack-upload.jks`, alias
   `arrowcrack`, RSA 2048) was created and copied to
   `pictures/arrow-crack/android-keystore/` with a README, and `STUDIO.md`
-  records it. The copy is not yet committed or pushed in `pictures`, and the
+  records it. The copy is committed in `pictures` but not yet pushed, and the
   password file (`*.pass`, ignored there) still has to go to the password
   manager — until both happen, the key is still on one laptop.
 - `minSdkVersion` is 24, not Capacitor's default 23: Play's automatic
