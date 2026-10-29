@@ -23,6 +23,7 @@
     "test:coverage": "vitest run --coverage",
     "levels:solve": "tsx tools/solve.ts",
     "art:shoot": "tsx tools/shoot.ts",
+    "store:shots": "tsx tools/store-shots.ts",
     "levels:shaped": "tsx tools/generate-shaped.ts",
     "smoke": "tsx tools/smoke.ts",
     "layout:check": "tsx tools/layout-check.ts",
