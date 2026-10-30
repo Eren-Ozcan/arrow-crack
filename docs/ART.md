@@ -607,8 +607,15 @@ Icon, feature graphic and screenshots follow the studio rule: they are
 `Eren-Ozcan/pictures` repo under `pictures/arrow-crack/`. This is repeated
 in the project's `CLAUDE.md`.
 
-The icon has to work at 48px: one block being cracked by one arrow, the two
-maximally separable colours (orange arrow, blue block), heavy ink, no text. **Not a tangle of arrows** — that is the reference game's icon and
+The icon has to work at 48px: one block being cracked by one arrow of the
+**same colour**, both blue and both carrying the circle glyph, heavy ink, no
+text. Only a colour match peels a block (`DESIGN.md` 1.4); an orange arrow on
+a blue block would bounce and cost a heart, so the icon would teach the one
+mistake the game punishes. The match is shown as a peel, not a crack: part of
+the blue face has broken away at the point of impact, the orange layer
+beneath shows through the jagged gap, and the blue shards fly off beside the
+arrow. A core inset into an intact face, as the board draws a layered block,
+reads as something placed inside rather than something broken. **Not a tangle of arrows** — that is the reference game's icon and
 loses the comparison on sight (`REFERENCE.md` 4).
 
 Every screenshot leads with the frame: a mid-game board showing a layered

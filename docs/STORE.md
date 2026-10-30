@@ -115,8 +115,9 @@ settings with colour-blind mode on (6). The other three are held back:
 Never a screenshot of arrows alone — that is indistinguishable from the
 incumbent's, and theirs has 241K reviews behind it.
 
-Feature graphic: one block cracking under one arrow, orange on blue,
-heavy outline, the title set small. No screenshot collage.
+Feature graphic: one block cracking under one arrow of the same colour
+(blue on blue, circle glyph on both: only a colour match peels), heavy
+outline, the title set small. No screenshot collage.
 
 ## 6. Privacy, data safety, deletion
 
