@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The splash art, centred at its own size on the board colour, so a tall
+     phone crops the empty margin instead of stretching the emblem. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@color/ic_launcher_background" />
+    <item>
+        <bitmap android:src="@drawable/splash" android:gravity="center" />
+    </item>
+</layer-list>

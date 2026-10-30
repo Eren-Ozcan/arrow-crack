@@ -20,7 +20,9 @@
 
 
     <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
-        <item name="android:background">@drawable/splash</item>
+        <item name="android:background">@drawable/splash_screen</item>
+        <!-- Android 12+ draws its own splash from the launcher icon on this colour. -->
+        <item name="windowSplashScreenBackground">@color/ic_launcher_background</item>
         <item name="android:statusBarColor">@color/boardBackground</item>
         <item name="android:navigationBarColor">@color/boardBackground</item>
         <item name="android:windowLightStatusBar">false</item>
