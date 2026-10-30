@@ -101,6 +101,17 @@ people ever see:
 5. A special arrow about to fire, with the bomb's area outlined.
 6. Settings, showing the colour-blind glyphs and Remove Ads.
 
+**What ships now (closed test, 2026-11-23).** `npm run store:shots` shoots
+three of these at 1080x1920 into `docs/store-assets-originals/screenshots/`:
+a level-23 board mid-game (stands in for 1), the level-21 win panel (4) and
+settings with colour-blind mode on (6). The other three are held back:
+
+- 2 — the exit-ray guide is a faint dotted line, which disappears at store
+  thumbnail size. It waits for a caption frame or a stronger guide.
+- 3 — none of the shaped beats (20, 40, 60, 80) reads as a silhouette yet.
+- 5 — no level in 1-2000 has a bomb, so this shot would show a feature the
+  game does not ship. A joker arrow looks like any other arrow in a still.
+
 Never a screenshot of arrows alone — that is indistinguishable from the
 incumbent's, and theirs has 241K reviews behind it.
 
