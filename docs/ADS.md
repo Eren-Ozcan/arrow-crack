@@ -297,6 +297,19 @@ Google auth — see `STUDIO.md`). Platform: Capacitor.
 - Store Status on both products reads "Could not check" — expected until the
   above is wired and the products are mirrored in Play Console's in-app
   products/subscriptions.
+- 2026-11-24: service account `revenuecat-play-billing@arrow-crack.iam.gserviceaccount.com`
+  created and its JSON key uploaded to RevenueCat (key location: `STUDIO.md`).
+  It is invited to Play Console for this app only, with app info, financial
+  data, and orders/subscriptions access. The key reads the product catalog,
+  but RevenueCat's "validate subscription purchases" check still failed on the
+  day, because a new account's Play access takes hours to propagate. Press
+  "Check again" later.
+- RTDN is connected: topic `projects/arrow-crack/topics/Play-Store-Notifications`,
+  with `roles/pubsub.publisher` granted to
+  `google-play-developer-notifications@system.gserviceaccount.com`. Play
+  Console sends subscriptions and all one-time products to it, and RevenueCat
+  received Play's test notification.
+
 ### 2.8 Play Console one-time products (2026-11-24)
 
 Both products are active in Play Console, each with a single purchase option
