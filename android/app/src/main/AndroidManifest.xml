@@ -49,4 +49,11 @@
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />
+
+    <!-- screenOrientation="portrait" makes the build tools add this feature as
+         required, which hides the app from landscape-only devices (Play flags it).
+         Portrait is preferred, not needed. -->
+    <uses-feature
+        android:name="android.hardware.screen.portrait"
+        android:required="false" />
 </manifest>
