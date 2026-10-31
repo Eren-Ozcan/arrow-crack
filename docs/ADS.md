@@ -297,9 +297,22 @@ Google auth — see `STUDIO.md`). Platform: Capacitor.
 - Store Status on both products reads "Could not check" — expected until the
   above is wired and the products are mirrored in Play Console's in-app
   products/subscriptions.
-- The `hint_pack` price is not set yet; it goes in with the Play Console
-  in-app product, and must look small next to `remove_ads`
-  (`PROGRESSION.md` 4.3).
+### 2.8 Play Console one-time products (2026-11-24)
+
+Both products are active in Play Console, each with a single purchase option
+`buy` ("Satın al", marked backwards compatible), category Digital content, tax
+category Digital app sales, available in 174 countries/regions.
+
+| Product      | Name       | Türkiye  | US     | Germany | UK     |
+| ------------ | ---------- | -------- | ------ | ------- | ------ |
+| `remove_ads` | Remove Ads | ₺149,99  | $2.99  | €3.19   | £2.69  |
+| `hint_pack`  | 10 Hints   | ₺29,99   | $0.59  | €0.59   | £0.49  |
+
+`hint_pack` is ₺29,99, a fifth of `remove_ads`, so it looks small next to it
+(`PROGRESSION.md` 4.3). The bulk price dialog treats the TRY figure as
+tax-exclusive and turned ₺149,99 into ₺179,99 for Türkiye (and ₺29,99 into
+₺35,99). The Türkiye row was then set back by hand. Do the same after any
+bulk price change. Other countries keep Play's conversion.
 
 ---
 
