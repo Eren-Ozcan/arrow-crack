@@ -172,9 +172,27 @@ Analytics driver (`TELEMETRY.md` 2.0).
   talk to — absent rather than present-and-disabled on the web and in a dev
   build, same convention as the rewarded rows on the fail screen.
 
-**What is left**, in order: the open items of the console checklist in
-section 3, and a sandbox purchase on a device, which waits for the Play
-Console listing and the service account in section 2.7. AdMob, RevenueCat
+**Device run 2026-12-01** (Huawei POT-LX1, release-signed versionCode 3 built
+with `npm run build`, so with test ad units; Google account on the Play
+license-tester list "Kapalı test testers"):
+
+- `remove_ads` bought through Play's test card ("This is a test order, you
+  will not be charged"). Settings switched to "Ads removed", and RevenueCat
+  logged the sandbox transaction (Play Store, one time, no expiration).
+- "Restore purchases" on the same install kept "Ads removed". The log showed
+  `Error querying purchase history through AIDL: ERROR`. That call reads the
+  purchase history; the owned product is read by a separate query, so the
+  error did not affect the result.
+- Uninstall and reinstall: "Ads removed" was back before Restore was tapped,
+  because the SDK syncs the account's purchases on launch. Restore after that
+  ran without the error.
+- With `remove_ads` owned, the hints panel still offered "AD +1 hint" and
+  "+10 hints — TRY 29.99". The rewarded ad showed as a Google "Test Ad",
+  reported "Reward granted", and closed with Android back into the level.
+- Restore gives no on-screen answer when it finds nothing new. The row just
+  stays as it was.
+
+**What is left**: the open items of the console checklist in section 3. AdMob, RevenueCat
 and Firebase console setup was done 2026-09-24 (sections 2.7, 3;
 `TELEMETRY.md` 2.0), and all three drivers are now wired to it.
 
