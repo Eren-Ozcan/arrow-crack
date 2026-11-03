@@ -300,10 +300,11 @@ Google auth — see `STUDIO.md`). Platform: Capacitor.
 - 2026-11-24: service account `revenuecat-play-billing@arrow-crack.iam.gserviceaccount.com`
   created and its JSON key uploaded to RevenueCat (key location: `STUDIO.md`).
   It is invited to Play Console for this app only, with app info, financial
-  data, and orders/subscriptions access. The key reads the product catalog,
-  but RevenueCat's "validate subscription purchases" check still failed on the
-  day, because a new account's Play access takes hours to propagate. Press
-  "Check again" later.
+  data, and orders/subscriptions access. On the day RevenueCat's "validate
+  subscription purchases" check still failed, because a new account's Play
+  access takes hours to propagate. By 2026-12-01 RevenueCat showed "Valid
+  credentials" with all three checks passing (subscription purchases, in-app
+  product catalog, subscription catalog).
 - RTDN is connected: topic `projects/arrow-crack/topics/Play-Store-Notifications`,
   with `roles/pubsub.publisher` granted to
   `google-play-developer-notifications@system.gserviceaccount.com`. Play
