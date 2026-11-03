@@ -217,6 +217,11 @@ the spec for this milestone.
 the three rewarded placements and the Android back button are in and tested,
 and the AdMob and RevenueCat drivers are wired, with the hint pack offered
 from the hint button. Firebase Analytics is wired; Remote Config is not.
+The done-condition below was met on a device on 2026-12-01 (`ADS.md` 2.0):
+a test ad showed, a sandbox `remove_ads` purchase removed ads, and the
+purchase came back after a reinstall. Still open: Remote Config
+(`levels_override`, `level_stats`), the scheduled retuning query, and the
+`ADS.md` section 3 console items.
 See `ADS.md` 2.0 for what exists and what is left.
 
 - `services/ads.ts`, `services/iap.ts`, `services/analytics.ts` facades,
