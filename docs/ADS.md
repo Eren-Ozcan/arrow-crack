@@ -142,6 +142,10 @@ Analytics driver (`TELEMETRY.md` 2.0).
   button plays its ad directly, as on the web. Seen on the device
   2026-11-23: the SDK configures and reads the account, and the offering
   fails with `PRODUCT_NOT_FOUND` until the products exist in Play Console.
+  Seen again 2026-12-01 on the release build (versionCode 3): the offering
+  loads and Settings shows "Buy — TRY 149.99", the store's own text. The
+  log still lists both products as not found under `subs`. That is expected,
+  since the SDK tries the subscription type before the one-time one.
 - The hint pack: with a store, an empty balance turns the hint button into
   "Hint +", which opens the hints panel — the rewarded ad for +1 (while the
   attempt's cap allows) beside the pack for +10 at the store's price, and
