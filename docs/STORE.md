@@ -129,6 +129,13 @@ Studio-wide addresses, already live — **no game-specific page**
 | Privacy policy   | `https://yilkgames.com/privacy-policy/`             |
 | Account deletion | `https://yilkgames.com/account-deletion/`           |
 | Data deletion    | `https://yilkgames.com/account-deletion/#data-only` |
+| Terms of Service | `https://yilkgames.com/privacy-policy/#terms`       |
+
+Trader status: the studio account is declared a trader, and the app-level
+step (App content > "App-level trader status and Terms of Service") is set
+to "Yes" with the Terms URL above. Checked 2026-12-01: it sits under
+Completed and nothing is waiting in the publishing overview, so it went out
+with the 2026-11-24 submission.
 
 **Before submitting:** if what this game collects is not already described on
 that page, the page is updated _first_, then the URL goes into Play Console.
