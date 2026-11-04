@@ -272,9 +272,12 @@ works after a reinstall.
 **Status 2026-12-01.** The closed test track "Alpha" has been live since
 2026-11-24 with versionCode 3 (1.0.0), with the email list "Kapalı test
 testers" (19 addresses) as its testers, and nothing is waiting in the
-publishing overview. Installing from Play has not been checked yet, because
-the studio phone got its copy through adb. Production access is still
-blocked: the dashboard says **0 testers have joined**. A personal account
+publishing overview. Installing from Play was checked on 2026-12-01 on the
+studio phone (Huawei POT-LX1): the adb copy was removed, a listed tester
+account joined through the opt-in link, and Play installed versionCode 3
+(installer `com.android.vending`), which starts on the level map. Production
+access is still blocked: before that join the dashboard said **0 testers
+have joined**. A personal account
 needs at least 12 testers who have joined, and then 14 days of closed
 testing. Being on the list is not enough; each tester has to open the join
 link, which is on the track's Testers tab.
