@@ -85,14 +85,9 @@ a couple of seconds after `am start` before the first tap.
 
 ## Store and marketing assets
 
-Store listing graphics, feature graphics, icons and screenshots are **never
-committed to this repo**. Local masters live in `docs/store-assets-originals/`
-(gitignored; the art-direction renders are under its `art-studies/`); the
-shared copy lives in the private `Eren-Ozcan/pictures` repo under
-`pictures/arrow-crack/`. The one exception is `docs/readme/`: the three
-README stills, cut from `npm run art:shoot` (see the README). Studio-wide
-accounts, the domain and the Play Console checklist are in
-`C:\Projects\pictures\STUDIO.md`.
+Pictures repo folder: `pictures/arrow-crack/`. Art-direction renders are under
+`docs/store-assets-originals/art-studies/`. The one tracked exception is
+`docs/readme/`: the three README stills, cut from `npm run art:shoot`.
 
 ## Local-only folders under `docs/`
 
