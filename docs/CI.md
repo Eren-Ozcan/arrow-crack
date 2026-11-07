@@ -272,12 +272,12 @@ corrupted-save recovery (section 3.2).
 The keystore exists on exactly one laptop. Disk failure then means no
 further updates to the app until Play support resets the upload key.
 
-- Mirror `android-keystore/` to the private `Eren-Ozcan/pictures` repo
+- Mirror `android-keystore/` to the private `Eren-Ozcan/studio-private` repo
   under `pictures/arrow-crack/`, alongside the store assets, and record the
   alias and the password location in `STUDIO.md`.
   **Status 2026-11-23:** the upload key (`arrowcrack-upload.jks`, alias
   `arrowcrack`, RSA 2048) was created and copied to
-  `pictures/arrow-crack/android-keystore/` with a README, and `STUDIO.md`
+  `studio-private/arrow-crack/android-keystore/` with a README, and `STUDIO.md`
   records it. The copy is pushed to `pictures` (2026-11-23). The password
   file (`*.pass`, ignored there) still has to go to the password manager —
   until it does, the password is still on one laptop, and the key on GitHub
@@ -286,7 +286,7 @@ further updates to the app until Play support resets the upload key.
   protection (the installer check, on for this app) rejects a bundle whose
   minimum SDK is below 24.
 - **Known gap to fix while doing this:** Telv's `.gitignore` states the
-  keystore is "mirrored to private Eren-Ozcan/pictures repo", but
+  keystore is "mirrored to private Eren-Ozcan/studio-private repo", but
   `pictures/Telv/` currently contains only a README. That mirror was never
   made. Worth confirming and fixing for Telv at the same time, since it is
   a released-title risk, not a planning one.

@@ -262,7 +262,7 @@ works after a reinstall.
   running wrangler by hand (`STORE.md` 6).
 - Data Safety form and content rating per `STORE.md` 6.
 - Release keystore created, Play App Signing enabled **before** the first
-  upload, and the keystore mirrored to the private `pictures` repo per
+  upload, and the keystore mirrored to the private `studio-private` repo per
   `CI.md` section 4.2.
 - Release build and Play Console internal testing track, following the local
   release procedure in `CI.md` section 3.
