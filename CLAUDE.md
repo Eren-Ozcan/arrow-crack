@@ -3,6 +3,13 @@
 Tap-only puzzle game. Vite + TypeScript + Capacitor, Android first,
 **English only** (UI strings included). Package `com.yilkgames.arrowcrack`.
 
+## Vision (summary; full text in docs/VISION.md)
+Pillars, in priority order: 1) Every tap is a decision 2) Readable before the tap 3) Correct order feels crisp and earned 4) Fair, never nagging
+Never: ads mid-puzzle, banners or App Open; energy timers, undo, move counters; free first mistake.
+Read docs/VISION.md before designing a new feature or a pillar-related change.
+Stop and ask the user when a task conflicts with a firm item or the Never list.
+Never edit VISION.md without the user's approval; update this summary in the same step.
+
 ## Read before changing behaviour
 
 The planning documents in `docs/` are the spec, not background reading.
