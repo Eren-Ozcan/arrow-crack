@@ -68,8 +68,8 @@ soup, no wall of emoji.
 > not ask for.
 >
 > **Plays anywhere**
-> Fully offline. No account, no login. Colour-blind friendly by default:
-> every colour carries its own shape, always on.
+> Fully offline. No account, no login. Turn on colour-blind mode in
+> settings and every colour carries its own shape.
 
 The listing says nothing about location on purpose: AdMob derives an
 approximate location from the IP address, and the Data Safety form declares

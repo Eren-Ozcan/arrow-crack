@@ -100,8 +100,9 @@ mistakes:
 Both cost 1 heart, both leave the board unchanged. Everything else is free.
 
 **This is settled, not provisional: tapping the wrong arrow costs a heart.**
-It applies to both kinds of wrong tap, at every level index, with no
-first-one-free grace and no exemption for a crowded board. The obligation it
+It applies to both kinds of wrong tap, at every level from 4 on, with no
+first-one-free grace and no exemption for a crowded board. Levels 1-3 teach
+the two mistakes and forgive them (section 2); that is the only exception. The obligation it
 creates is on us, not the player — blocked arrows must read as blocked
 before the tap (`ART.md` 6.1), the exit-ray guide is free and always
 available (`ART.md` 3.2), and a pan may never be mistaken for a tap
@@ -428,7 +429,6 @@ Tutorial beats, one new idea at a time, no text walls:
 | 8     | Hearts and stars: a clean solve is 3 stars                        |
 | 20    | The first one-heart level, announced before it starts             |
 | 35    | The first special arrow — Joker                                   |
-| 42    | Bomb                                                              |
 | 50    | Hearts drop to three from here on                                 |
 | 55    | Ghost                                                             |
 

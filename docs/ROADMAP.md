@@ -313,8 +313,9 @@ any retention data.
   a real league will need server-side witness validation, not a submitted
   number (`PROGRESSION.md` 5).
 - Daily challenges, events.
-- Shaped levels past 80. The four in v1 have hand-drawn silhouettes and
-  generated boards; more of them is a post-launch content lever
-  (`DESIGN.md` 1.10).
+- More hand-drawn shaped levels. The four in v1 (20, 40, 60, 80) have
+  hand-drawn silhouettes and generated boards; past 80, v1's silhouette
+  boards are the generated boss levels (every 50 from 100, `DESIGN.md`
+  1.10). More hand-drawn ones are a post-launch content lever.
 - iOS build.
 - Level editor UI (the generator script is enough).

@@ -26,13 +26,13 @@ Pop Puzzle**, package `com.yilkgames.arrowcrack`.
   if the colors match. The wrong color bounces back and costs a heart.
 - **Break the frame.** Blocks are layered, and the inner edge shows what is
   underneath. Wide blocks span several lanes; any of them can peel it.
-- **Use the specials.** A Joker takes any color, a Bomb peels its block and
-  both neighbours, a Ghost fires straight through the tangle.
+- **Use the specials.** A Joker takes any color, a Ghost fires straight
+  through the tangle.
 - **Keep the chain.** Stars come from how few mistakes you made. Score comes
   from a combo chain that speed raises only while it is unbroken.
 - **Play 2000 levels.** A ten-level tutorial, one-heart levels, timed levels
-  where a mistake costs seconds, and four hand-shaped silhouette boards at
-  20, 40, 60 and 80.
+  where a mistake costs seconds, four hand-shaped silhouette boards at
+  20, 40, 60 and 80, and a boss board every 50 levels from 100.
 
 Stuck is never a trap: the solver notices a board that can no longer be
 cleared and offers a free restart, and a hint is the solver's next move.
