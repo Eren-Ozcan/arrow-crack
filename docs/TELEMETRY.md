@@ -233,6 +233,13 @@ dead — is far worse than a missed one, where the player just restarts.
 
 ### 4.3 How the budget is kept
 
+- The frame render never repaints a still board. At rest the session skips
+  the frame; while a shot plays, the still part of the board (surface,
+  blocks, arrows) is drawn once into an offscreen layer when the shot is
+  fired and copied onto the screen every frame, and only the arrow in flight,
+  its block and any pulsing arrows are drawn over it. Repainting every arrow
+  each frame made boards past level 100 stutter on phones: a 150-arrow board
+  is about 1,300 canvas draw calls a frame, against about 100 with the layer.
 - The solver runs against a packed board representation (typed arrays,
   bitmasks per lane), not the object graph the UI renders from.
 - It runs in a **Web Worker** so a slow search never blocks input or
