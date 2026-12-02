@@ -15,6 +15,17 @@
  * listeners, nodes or heap behind (`GameSession.destroy()` is the only thing
  * that stands between a session and the window it listens on).
  *
+ * A shot is measured by what it puts on the canvas, frame by frame, on the
+ * busiest board: the still board goes into a layer once per shot
+ * (TELEMETRY.md 4.3), so an average frame of a shot must cost a fraction of a
+ * whole one. Draw calls are the same count on every machine, which is why
+ * this one is absolute where the idle cost is a ratio. Before the layer, every
+ * frame of a shot repainted the whole board and boards past level 100
+ * stuttered on phones.
+ *
+ * The layer must not change what the player sees: the same shot frames are
+ * drawn with and without it and compared pixel by pixel.
+ *
  * The hint is timed as the player waits for it: the round trip to the solver
  * worker, on the busiest board (TELEMETRY.md 4.2 budgets the search itself).
  *
@@ -51,7 +62,13 @@ const BUDGET = {
   heapGrowthMb: 3,
   /** Hint round trip, ms: the 250 ms search plus the worker hop. */
   hintMs: 600,
+  /** A shot's average frame, in draw calls, over a whole frame's. */
+  shotFrameShare: 0.3,
+  /** Pixels a shot frame may differ by with the layer, as a share of the canvas. */
+  layerPixelShare: 0.0001,
 };
+
+const SHOTS = 5;
 
 const LEAK_CYCLES = 20;
 
@@ -120,6 +137,144 @@ async function cycle(page: Page, level: number): Promise<void> {
   }
   await page.eval(`${HOOK}.back()`);
   await page.waitFor(`!document.querySelector(".home").hidden`, "home");
+}
+
+/**
+ * Draw calls per drawn frame while a few shots play, every canvas counted —
+ * the layer's own redraws included, on the frame that pays for them. The
+ * dearest frame is a whole board (the one that fills the layer); the average
+ * is what the player's phone pays for most of a shot.
+ */
+async function shotDraws(
+  page: Page,
+  level: number,
+): Promise<{ average: number; whole: number }> {
+  await page.goto(`${BASE}/?level=${level}`);
+  await page.waitFor(`${HOOK}.view?.levelId === ${level}`, `level ${level}`);
+  if (await page.eval(`${HOOK}.panel`)) {
+    await page.eval(`document.querySelector(".modal .is-primary")?.click()`);
+  }
+  await sleep(800);
+  await page.eval(`(() => {
+    const proto = CanvasRenderingContext2D.prototype;
+    window.__draws = 0;
+    window.__frames = [];
+    for (const name of ["fill", "stroke", "fillRect", "strokeRect", "fillText", "drawImage"]) {
+      const original = proto[name];
+      proto[name] = function (...args) { window.__draws += 1; return original.apply(this, args); };
+    }
+    const count = () => {
+      if (window.__draws > 0) window.__frames.push(window.__draws);
+      window.__draws = 0;
+      requestAnimationFrame(count);
+    };
+    requestAnimationFrame(count);
+  })()`);
+
+  for (let shot = 0; shot < SHOTS; shot += 1) {
+    const move = await page.eval<string | null>(`${HOOK}.nextMove()`);
+    if (!move) break;
+    const point = await page.eval<{ x: number; y: number }>(`(() => {
+      const at = ${HOOK}.tapPointOf(${JSON.stringify(move)});
+      const rect = document.querySelector("#board").getBoundingClientRect();
+      return { x: rect.left + at.x, y: rect.top + at.y };
+    })()`);
+    await page.tap(point.x, point.y);
+    await sleep(900);
+  }
+
+  const frames = await page.eval<number[]>(`window.__frames`);
+  if (frames.length === 0) return { average: 0, whole: 0 };
+  return {
+    average: frames.reduce((sum, draws) => sum + draws, 0) / frames.length,
+    whole: Math.max(...frames),
+  };
+}
+
+/**
+ * Shot frames drawn straight and through the layer, compared: the largest
+ * share of pixels that differ. A bounce's recoil is left out — the layer is
+ * moved by whole device pixels there, on purpose (`renderBoard`).
+ */
+async function layerPixelShare(page: Page): Promise<number> {
+  await page.goto(`${BASE}/`);
+  return page.eval<number>(`(async () => {
+    const { renderBoard, travelCells } = await import("/src/render/board-renderer.ts");
+    const { phaseAt, planAnimation } = await import("/src/render/animation.ts");
+    const { computeLayout } = await import("/src/render/layout.ts");
+    const { fitCamera, zoomAt } = await import("/src/render/camera.ts");
+    const { levelById } = await import("/src/levels/index.ts");
+    const { blockForArrow, createState } = await import("/src/engine/level.ts");
+    const { fire } = await import("/src/engine/fire.ts");
+    const { orderedMove } = await import("/src/solver/ordered.ts");
+
+    const width = 393, height = 640, dpr = 3;
+    const canvas = () => {
+      const element = document.createElement("canvas");
+      element.width = width * dpr;
+      element.height = height * dpr;
+      const context = element.getContext("2d");
+      context.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return context;
+    };
+    let worst = 0;
+    for (const id of [${LIGHT_LEVEL + 49}, ${HEAVY_LEVEL}]) {
+      const level = levelById(id);
+      let state = createState(level);
+      for (let i = 0; i < 3; i += 1) state = fire(state, orderedMove(state)).state;
+      const layout = computeLayout(level, { width, height });
+      const good = state.arrows.find((arrow) => arrow.id === orderedMove(state));
+      const bounce = state.arrows.find((arrow) => fire(state, arrow.id).event === "bounced");
+      const pulsed = state.arrows.slice(-3).map((arrow) => arrow.id);
+      for (const arrow of [good, bounce]) {
+        if (!arrow) continue;
+        const result = fire(state, arrow.id);
+        const plan = planAnimation({
+          event: result.event,
+          arrow,
+          block: blockForArrow(state.blocks, arrow),
+          travel: travelCells(state, arrow),
+        });
+        const fitted = fitCamera();
+        const zoomed = zoomAt(fitted, { x: 150, y: 300 }, 2);
+        for (const share of [0.05, 0.3, 0.6, 0.9]) {
+          const elapsed = plan.totalMs * share;
+          if (phaseAt(plan, elapsed)?.kind === "recoil") continue;
+          for (const camera of [fitted, zoomed]) {
+            for (const colourBlindMode of [false, true]) {
+              const input = {
+                state: result.state,
+                layout,
+                camera,
+                viewport: { width, height },
+                showGrid: false,
+                colourBlindMode,
+                pulse: { arrowIds: pulsed, t: 0.3 },
+                animations: [{ plan, elapsed, gained: 10 }],
+              };
+              const straight = canvas();
+              const layered = canvas();
+              renderBoard(straight, input);
+              renderBoard(layered, input, { canvas: document.createElement("canvas"), key: null });
+              const a = straight.getImageData(0, 0, width * dpr, height * dpr).data;
+              const b = layered.getImageData(0, 0, width * dpr, height * dpr).data;
+              let differing = 0;
+              for (let i = 0; i < a.length; i += 4) {
+                const delta = Math.max(
+                  Math.abs(a[i] - b[i]),
+                  Math.abs(a[i + 1] - b[i + 1]),
+                  Math.abs(a[i + 2] - b[i + 2]),
+                );
+                if (delta > 8) differing += 1;
+              }
+              worst = Math.max(worst, differing / (a.length / 4));
+            }
+          }
+        }
+      }
+    }
+    return worst;
+  })()`);
 }
 
 async function hintRoundTrip(page: Page, level: number): Promise<number> {
@@ -205,6 +360,26 @@ async function main(): Promise<void> {
       `${heapGrowth >= 0 ? "+" : ""}${heapGrowth.toFixed(2)} MB`,
       heapGrowth <= BUDGET.heapGrowthMb,
       `+${BUDGET.heapGrowthMb} MB`,
+    );
+
+    const shots = await shotDraws(page, HEAVY_LEVEL);
+    console.log(
+      `  info draw calls, level ${HEAVY_LEVEL} whole frame ${shots.whole.toFixed(0).padStart(10)}`,
+    );
+    const share = shots.whole > 0 ? shots.average / shots.whole : 1;
+    report(
+      `shot frame over whole frame, ${HEAVY_LEVEL}`,
+      `${(share * 100).toFixed(0)}%`,
+      share <= BUDGET.shotFrameShare,
+      `${BUDGET.shotFrameShare * 100}%`,
+    );
+
+    const pixels = await layerPixelShare(page);
+    report(
+      "pixels changed by the static layer",
+      `${(pixels * 100).toFixed(3)}%`,
+      pixels <= BUDGET.layerPixelShare,
+      `${(BUDGET.layerPixelShare * 100).toFixed(3)}%`,
     );
 
     const hint = await hintRoundTrip(page, HEAVY_LEVEL);

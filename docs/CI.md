@@ -174,7 +174,11 @@ path. The hook is stripped from a production build.
   1990, 248 arrows), at fit and zoomed in, against the smallest (a ratio,
   because a desktop is not a phone), listeners, DOM nodes
   and heap after twenty level exits (absolute, and a session that forgets to
-  unhook itself shows up here), and the hint round trip on the busiest board.
+  unhook itself shows up here), the hint round trip on the busiest board,
+  the draw calls of an average shot frame on the busiest board against a
+  whole frame (at most 30%: the still board is drawn once per shot,
+  `TELEMETRY.md` 4.3), and the pixels the static layer changes on shot
+  frames drawn with and without it (at most 0.01%).
 
 ---
 
