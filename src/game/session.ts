@@ -27,7 +27,7 @@ import {
   toggleZoom,
   zoomAt,
 } from "@/render/camera";
-import type { GuideView } from "@/render/board-renderer";
+import type { GuideView, StaticLayer } from "@/render/board-renderer";
 import {
   BOB_PERIOD_MS,
   bobVisible,
@@ -265,6 +265,8 @@ export class GameSession {
   #bobWeighedAt = performance.now();
   /** Whether the canvas shows arrows off their rest position. */
   #drawnBobbing = false;
+  /** The still board under a shot in flight, drawn once per change (`renderBoard`). */
+  #staticLayer: StaticLayer = { canvas: document.createElement("canvas"), key: null };
   #viewport = { width: 0, height: 0 };
 
   constructor(options: SessionOptions) {
@@ -310,6 +312,11 @@ export class GameSession {
     this.#canvas.removeEventListener("pointerup", this.#onPointerUp);
     this.#canvas.removeEventListener("pointercancel", this.#onPointerCancel);
     window.removeEventListener("resize", this.#onResize);
+    // A full-screen backing store at device resolution: give it back now
+    // rather than whenever the session is collected.
+    this.#staticLayer.canvas.width = 0;
+    this.#staticLayer.canvas.height = 0;
+    this.#staticLayer.key = null;
   }
 
   /** Restarting is always free and instant (DESIGN.md 1.5). */
@@ -633,33 +640,38 @@ export class GameSession {
     this.#drawn = animating ? null : inputs;
     if (bob) this.#bobDrawnAt = now;
 
-    renderBoard(this.#context, {
-      state: this.#state,
-      layout: this.#layout,
-      camera: this.#camera,
-      viewport: this.#viewport,
-      // The arrow under the finger is drawn last, over the lines it may
-      // already be one of, so a held arrow never draws its ray twice.
-      guides: [
-        ...this.#stickyGuides.filter((guide) => guide.arrowId !== this.#guide?.arrowId),
-        ...(this.#guide ? [this.#guide] : []),
-      ],
-      pulse: this.#pulse
-        ? {
-            arrowIds: this.#pulse.arrowIds,
-            t: ((now - this.#pulse.startedAt) % this.#pulse.beatMs) / this.#pulse.beatMs,
-          }
-        : null,
-      animations: this.#animations.map((animation) => ({
-        plan: animation.plan,
-        elapsed: now - animation.startedAt,
-        gained: animation.gained,
-      })),
-      showGrid: this.#showGrid,
-      colourBlindMode: this.#colourBlindMode,
-      wrongArrowId: this.#wrongArrowId,
-      ...(bob ? { now, bobWeight: this.#bobWeight } : {}),
-    });
+    renderBoard(
+      this.#context,
+      {
+        state: this.#state,
+        layout: this.#layout,
+        camera: this.#camera,
+        viewport: this.#viewport,
+        // The arrow under the finger is drawn last, over the lines it may
+        // already be one of, so a held arrow never draws its ray twice.
+        guides: [
+          ...this.#stickyGuides.filter((guide) => guide.arrowId !== this.#guide?.arrowId),
+          ...(this.#guide ? [this.#guide] : []),
+        ],
+        pulse: this.#pulse
+          ? {
+              arrowIds: this.#pulse.arrowIds,
+              t:
+                ((now - this.#pulse.startedAt) % this.#pulse.beatMs) / this.#pulse.beatMs,
+            }
+          : null,
+        animations: this.#animations.map((animation) => ({
+          plan: animation.plan,
+          elapsed: now - animation.startedAt,
+          gained: animation.gained,
+        })),
+        showGrid: this.#showGrid,
+        colourBlindMode: this.#colourBlindMode,
+        wrongArrowId: this.#wrongArrowId,
+        ...(bob ? { now, bobWeight: this.#bobWeight } : {}),
+      },
+      this.#staticLayer,
+    );
   }
 
   /**
