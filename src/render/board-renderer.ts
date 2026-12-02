@@ -96,8 +96,35 @@ export function bobVisible(cellOnScreen: number): boolean {
   return cellOnScreen * IDLE_BOB_RATIO >= MIN_VISIBLE_BOB_PX;
 }
 
-export function renderBoard(context: CanvasRenderingContext2D, input: RenderInput): void {
+/**
+ * The part of the board that holds still while a shot plays, drawn once into
+ * an offscreen canvas and copied onto the screen every frame (`perf:check`).
+ * A large board is hundreds of strokes, gradients and arcs; redrawing all of
+ * them for every frame of every shot is what made big boards stutter, while
+ * only the arrow in flight and the block it meets actually move.
+ */
+export interface StaticLayer {
+  canvas: HTMLCanvasElement | OffscreenCanvas;
+  /** What the layer was drawn from; null when it must be drawn again. */
+  key: readonly unknown[] | null;
+}
+
+/** The blocks and arrows that change from frame to frame while shots play. */
+interface Moving {
+  blockIds: ReadonlySet<string>;
+  arrowIds: ReadonlySet<string>;
+}
+
+export function renderBoard(
+  context: CanvasRenderingContext2D,
+  input: RenderInput,
+  layer?: StaticLayer | null,
+): void {
   const { layout, camera, viewport } = input;
+  // The layer only pays off while something moves over a still board: at rest
+  // the session does not draw at all, and the idle bob moves every arrow.
+  const moving = layer && input.now === undefined ? movingParts(input) : null;
+  const base = moving ? context.getTransform() : null;
 
   context.save();
   context.fillStyle = THEME.backdrop;
@@ -108,15 +135,38 @@ export function renderBoard(context: CanvasRenderingContext2D, input: RenderInpu
   const shake = screenShake(input);
   context.translate(shake.x, shake.y);
 
+  if (layer && moving && base) {
+    refreshStaticLayer(layer, context, base, input, moving);
+    const shaken = context.getTransform();
+    context.save();
+    // Whole device pixels: a fractional shift would resample the layer and
+    // soften every edge on the board for as long as the shake lasts.
+    context.setTransform(
+      1,
+      0,
+      0,
+      1,
+      Math.round(shaken.e - base.e),
+      Math.round(shaken.f - base.f),
+    );
+    context.drawImage(layer.canvas, 0, 0);
+    context.restore();
+  }
+
   context.translate(camera.offset.x, camera.offset.y);
   context.scale(camera.scale, camera.scale);
 
   // Zoomed in on a large board most of it is off screen; what cannot be seen
   // is not drawn (`perf:check`).
   const visible = visibleBoardRect(input);
-  drawBoardSurface(context, layout, input.showGrid, input.state.level.mask, visible);
-  drawBlocks(context, input);
-  drawArrows(context, input, visible);
+  if (moving) {
+    drawBlocks(context, input, "moving", moving);
+    drawArrows(context, input, visible, "moving", moving);
+  } else {
+    drawBoardSurface(context, layout, input.showGrid, input.state.level.mask, visible);
+    drawBlocks(context, input, "all");
+    drawArrows(context, input, visible, "all");
+  }
   for (const guide of input.guides ?? []) drawGuide(context, input, guide);
 
   drawFloatingScore(context, input);
@@ -124,6 +174,98 @@ export function renderBoard(context: CanvasRenderingContext2D, input: RenderInpu
 
   for (const guide of input.guides ?? []) drawEdgeMarker(context, input, guide);
 }
+
+/**
+ * What moves this frame: the arrows in flight or pulsing, and the blocks
+ * their shots are aimed at. Null when nothing does.
+ */
+function movingParts(input: RenderInput): Moving | null {
+  const playing = livePhases(input);
+  const pulsing = input.pulse?.arrowIds ?? [];
+  if (playing.length === 0 && pulsing.length === 0) return null;
+
+  const blockIds = new Set<string>();
+  const arrowIds = new Set<string>(pulsing);
+  // A shot's block counts as moving for the whole shot, not only the phases
+  // that animate it, so the layer is drawn once when the shot is fired and
+  // not again when it lands.
+  for (const { animation } of playing) {
+    arrowIds.add(animation.plan.arrow.id);
+    if (animation.plan.block) blockIds.add(animation.plan.block.id);
+  }
+  return { blockIds, arrowIds };
+}
+
+/**
+ * Draws the still part of the board into the layer, unless the layer already
+ * holds exactly that: once when a shot is fired, never on the frames of its
+ * flight.
+ */
+function refreshStaticLayer(
+  layer: StaticLayer,
+  screen: CanvasRenderingContext2D,
+  base: DOMMatrix,
+  input: RenderInput,
+  moving: Moving,
+): void {
+  const { width, height } = screen.canvas;
+  const key = [
+    input.state,
+    input.layout,
+    input.camera,
+    input.viewport.width,
+    input.viewport.height,
+    input.showGrid,
+    input.colourBlindMode ?? false,
+    input.wrongArrowId ?? null,
+    width,
+    height,
+    base.a,
+    base.b,
+    base.c,
+    base.d,
+    base.e,
+    base.f,
+    [...moving.blockIds].join(","),
+    [...moving.arrowIds].join(","),
+    (input.guides ?? [])
+      .map((guide) => `${guide.targetBlockId}:${(guide.splashBlockIds ?? []).join("+")}`)
+      .join(","),
+  ];
+  if (layer.key?.length === key.length && layer.key.every((part, i) => part === key[i])) {
+    return;
+  }
+
+  if (layer.canvas.width !== width || layer.canvas.height !== height) {
+    layer.canvas.width = width;
+    layer.canvas.height = height;
+  }
+  const context = layer.canvas.getContext("2d") as CanvasRenderingContext2D | null;
+  if (!context) return;
+
+  context.setTransform(1, 0, 0, 1, 0, 0);
+  context.clearRect(0, 0, width, height);
+  context.setTransform(base);
+  context.translate(input.camera.offset.x, input.camera.offset.y);
+  context.scale(input.camera.scale, input.camera.scale);
+  const visible = visibleBoardRect(input);
+  drawBoardSurface(
+    context,
+    input.layout,
+    input.showGrid,
+    input.state.level.mask,
+    visible,
+  );
+  drawBlocks(context, input, "still", moving);
+  drawArrows(context, input, visible, "still", moving);
+  layer.key = key;
+}
+
+/**
+ * Which part of the board a pass draws: everything (no layer), only what
+ * holds still (into the layer), or only what moves (over the layer).
+ */
+type Pass = "all" | "still" | "moving";
 
 /**
  * The part of the board on screen, in board space, with a cell of margin so
@@ -295,7 +437,12 @@ function allCells(layout: Layout): Cell[] {
   return cells;
 }
 
-function drawBlocks(context: CanvasRenderingContext2D, input: RenderInput): void {
+function drawBlocks(
+  context: CanvasRenderingContext2D,
+  input: RenderInput,
+  pass: Pass,
+  moving?: Moving,
+): void {
   const { state, layout } = input;
   const guides = input.guides ?? [];
   const playing = livePhases(input);
@@ -322,6 +469,8 @@ function drawBlocks(context: CanvasRenderingContext2D, input: RenderInput): void
   }
 
   for (const block of blocks) {
+    if (pass !== "all" && moving!.blockIds.has(block.id) !== (pass === "moving"))
+      continue;
     const isHit = impact !== undefined && block.id === hit?.id;
     const flash = isHit ? 1 - impact.t : 0;
     // The layer the slab was hiding drops in and springs back, which is what
@@ -349,6 +498,7 @@ function drawBlocks(context: CanvasRenderingContext2D, input: RenderInput): void
   // The slab that came off is thrown, and a block destroyed this turn is
   // already gone from the state, so its whole shatter is thrown instead — the
   // frame gap it leaves behind is the point (ART.md 6).
+  if (pass === "still") return;
   for (const { animation, phase } of playing) {
     const block = animation.plan.block;
     if (!block) continue;
@@ -493,6 +643,8 @@ function drawArrows(
   context: CanvasRenderingContext2D,
   input: RenderInput,
   visible: Rect,
+  pass: Pass,
+  moving?: Moving,
 ): void {
   const { state, layout, pulse } = input;
   const playing = livePhases(input);
@@ -500,6 +652,8 @@ function drawArrows(
 
   for (const arrow of state.arrows) {
     if (animated.has(arrow.id)) continue;
+    if (pass !== "all" && moving!.arrowIds.has(arrow.id) !== (pass === "moving"))
+      continue;
     if (!arrowVisible(layout, arrow, visible)) continue;
 
     // Every arrow bobs: a blocked one is drawn exactly like any other, and
@@ -522,6 +676,7 @@ function drawArrows(
 
   // Once the arrow has landed it is gone: the impact frame is the last one
   // that draws it, and the shatter belongs to the block.
+  if (pass === "still") return;
   for (const { animation, phase } of playing) {
     if (phase.kind === "shatter") continue;
     drawAnimatedArrow(
