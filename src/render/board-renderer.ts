@@ -123,8 +123,8 @@ export function renderBoard(
   const { layout, camera, viewport } = input;
   // The layer only pays off while something moves over a still board: at rest
   // the session does not draw at all, and the idle bob moves every arrow.
-  const moving = layer && input.now === undefined ? movingParts(input) : null;
-  const base = moving ? context.getTransform() : null;
+  const parts = layer && input.now === undefined ? movingParts(input) : null;
+  const base = parts ? (context.getTransform?.() ?? null) : null;
 
   context.save();
   context.fillStyle = THEME.backdrop;
@@ -135,8 +135,13 @@ export function renderBoard(
   const shake = screenShake(input);
   context.translate(shake.x, shake.y);
 
+  // Without a layer that could be drawn, the frame is drawn whole: a board
+  // with its still part missing is worse than a slow one.
+  const moving =
+    layer && parts && base && refreshStaticLayer(layer, context, base, input, parts)
+      ? parts
+      : null;
   if (layer && moving && base) {
-    refreshStaticLayer(layer, context, base, input, moving);
     const shaken = context.getTransform();
     context.save();
     // Whole device pixels: a fractional shift would resample the layer and
@@ -199,7 +204,7 @@ function movingParts(input: RenderInput): Moving | null {
 /**
  * Draws the still part of the board into the layer, unless the layer already
  * holds exactly that: once when a shot is fired, never on the frames of its
- * flight.
+ * flight. False when the layer has no 2D context to draw with.
  */
 function refreshStaticLayer(
   layer: StaticLayer,
@@ -207,7 +212,7 @@ function refreshStaticLayer(
   base: DOMMatrix,
   input: RenderInput,
   moving: Moving,
-): void {
+): boolean {
   const { width, height } = screen.canvas;
   const key = [
     input.state,
@@ -233,7 +238,7 @@ function refreshStaticLayer(
       .join(","),
   ];
   if (layer.key?.length === key.length && layer.key.every((part, i) => part === key[i])) {
-    return;
+    return true;
   }
 
   if (layer.canvas.width !== width || layer.canvas.height !== height) {
@@ -241,7 +246,10 @@ function refreshStaticLayer(
     layer.canvas.height = height;
   }
   const context = layer.canvas.getContext("2d") as CanvasRenderingContext2D | null;
-  if (!context) return;
+  if (!context) {
+    layer.key = null;
+    return false;
+  }
 
   context.setTransform(1, 0, 0, 1, 0, 0);
   context.clearRect(0, 0, width, height);
@@ -259,6 +267,7 @@ function refreshStaticLayer(
   drawBlocks(context, input, "still", moving);
   drawArrows(context, input, visible, "still", moving);
   layer.key = key;
+  return true;
 }
 
 /**
