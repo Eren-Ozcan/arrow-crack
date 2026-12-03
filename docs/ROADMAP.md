@@ -282,6 +282,13 @@ needs at least 12 testers who have joined, and then 14 days of closed
 testing. Being on the list is not enough; each tester has to open the join
 link, which is on the track's Testers tab.
 
+**Status 2026-12-22.** versionCode 4 (1.0.1) was sent to the closed test
+track for review: the fix for big boards stuttering during shots, the level
+42 bomb coach removed, and no portrait-screen requirement. Managed publishing
+is off, so it goes live on approval. It was sent before the device pass of
+`CI.md` 3.1 (ads, purchases, save), which v3 passed and whose code has not
+changed since.
+
 ---
 
 ## After launch
