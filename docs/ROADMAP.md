@@ -289,6 +289,19 @@ is off, so it goes live on approval. It was sent before the device pass of
 `CI.md` 3.1 (ads, purchases, save), which v3 passed and whose code has not
 changed since.
 
+**Device pass on the Play build, 2026-12-22** (versionCode 4 from the closed
+track, Huawei POT-LX1, Android 10). Passed: offline cold start, a win and the
+save surviving background and force-stop; both mistake types cost one heart
+(level 11), tutorial bounces cost none; a one-finger drag on an arrow is not a
+tap; the one-heart warning (20, 30 … 90) and the blitz warning (45) come before
+the level; the blitz clock stops while backgrounded ("Paused") and while a coach
+line is up, and runs in play; levels 4-103 played through with no stall; level
+100 frames p50 17 ms, p99 30 ms, no missed vsync; the rewarded continue shows a
+test ad, grants one heart and keeps the board. The test account already owns
+`remove_ads`, restored on a fresh install, so no interstitial was shown, as
+`ADS.md` 1.3 says; the interstitial path has not changed since v3. Not covered:
+pinch zoom (adb sends one finger only) and a new purchase.
+
 ---
 
 ## After launch
