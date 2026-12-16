@@ -249,6 +249,13 @@ export class GameSession {
   #clock: ClockState | null = null;
   /** Set by the UI for anything that is not play: a modal, an ad, a background. */
   #suspended = false;
+  /**
+   * Set by `destroy()`. A worker answer can arrive after the player has left
+   * the level, and a dead session must not publish into the live UI.
+   */
+  #destroyed = false;
+  /** The combo countdown second last published, for the once-a-second rule. */
+  #comboShownSecond: number | null = null;
   #frame = 0;
   /**
    * What the canvas shows now, or null when it must be drawn next frame. A
@@ -306,6 +313,7 @@ export class GameSession {
   }
 
   destroy(): void {
+    this.#destroyed = true;
     cancelAnimationFrame(this.#frame);
     this.#canvas.removeEventListener("pointerdown", this.#onPointerDown);
     this.#canvas.removeEventListener("pointermove", this.#onPointerMove);
@@ -361,7 +369,11 @@ export class GameSession {
    */
   async findHint(): Promise<string | null> {
     if (!this.#findHint || this.#state.status !== "playing") return null;
-    return this.#findHint(this.#state);
+    const searched = this.#state;
+    const move = await this.#findHint(searched);
+    // A restart or a shot during the search: the move was solved for a board
+    // that is gone, and on the new one it may be blocked and cost a heart.
+    return this.#state === searched ? move : null;
   }
 
   /**
@@ -494,6 +506,7 @@ export class GameSession {
   }
 
   #publish(): void {
+    if (this.#destroyed) return;
     this.#onChange({
       levelId: this.level.id,
       hearts: this.level.hearts,
@@ -568,16 +581,23 @@ export class GameSession {
    * for its own countdown.
    */
   #tickCombo(now: number): void {
-    const before = this.#comboSecond(now);
+    // A finished level has no combo left to run down; a lapse published over
+    // an end panel made the UI handle the end a second time.
+    if (this.#state.status !== "playing") return;
 
     const decayed = expireChain(this.#score, now);
     if (decayed !== this.#score) {
       this.#score = decayed;
+      this.#comboShownSecond = null;
       this.#publish();
       return;
     }
 
-    if (this.#comboSecond(now) !== before) this.#publish();
+    const second = this.#comboSecond(now);
+    if (second !== this.#comboShownSecond) {
+      this.#comboShownSecond = second;
+      this.#publish();
+    }
   }
 
   #comboSecond(now: number): number | null {
@@ -948,8 +968,9 @@ export class GameSession {
 
     const checked = this.#state;
     const solvable = await this.#checkStuck(checked);
-    // The board may have moved on while the worker was thinking.
-    if (solvable || this.#state !== checked) return;
+    // The board may have moved on while the worker was thinking, or the
+    // player may have left the level altogether.
+    if (solvable || this.#destroyed || this.#state !== checked) return;
 
     this.#setState(markStuck(this.#state));
     this.#publish();
