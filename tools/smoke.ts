@@ -221,6 +221,17 @@ async function misfire(
   }
 }
 
+/**
+ * The page cannot really be hidden headless, so the visibility event is
+ * raised with the property the game reads.
+ */
+async function setHidden(page: Page, hidden: boolean): Promise<void> {
+  await page.eval(`(() => {
+    Object.defineProperty(document, "hidden", { configurable: true, get: () => ${hidden} });
+    document.dispatchEvent(new Event("visibilitychange"));
+  })()`);
+}
+
 async function visibleText(page: Page, selector: string): Promise<string> {
   return page.eval<string>(`(() => {
     const node = document.querySelector(${JSON.stringify(selector)});
@@ -731,6 +742,67 @@ const CASES: Case[] = [
       await misfire(page, 1);
       await page.waitFor(`${HOOK}.view.multiplier === 1`, "the chain to break");
       expect((await view(page))!.maxMultiplier >= 2, "the best multiplier is remembered");
+    },
+  },
+  {
+    name: "win panel: the combo running out after the win does not rebuild it",
+    async run(page) {
+      // The winning shot leaves the chain alive; when it lapsed six seconds
+      // later the session published and the win was handled a second time:
+      // the jingle replayed and the panel restarted its celebration.
+      await fresh(page, 9);
+      await solve(page);
+      await page.eval(`document.querySelector(".modal-layer .modal").dataset.smoke = "first"`);
+      await sleep(7_500);
+      expectEqual(await panel(page), "win", "the win panel is still up");
+      expectEqual(
+        await page.eval<string | null>(
+          `document.querySelector(".modal-layer .modal")?.dataset.smoke ?? null`,
+        ),
+        "first",
+        "the win panel was not built again",
+      );
+    },
+  },
+  {
+    name: "timed level: backgrounding behind the start warning keeps the warning",
+    async run(page) {
+      // The resume panel used to replace the warning and drop its Start
+      // handler, which left the level waiting to start for good.
+      await fresh(page, 45);
+      await page.waitFor(`${HOOK}.panel === "timed"`, "the timed warning");
+      await setHidden(page, true);
+      await setHidden(page, false);
+      await sleep(300);
+      expectEqual(await panel(page), "timed", "the warning is still the panel");
+      await page.tapButton(t("oneHeart.start"));
+      await page.waitFor(`!${HOOK}.panel`, "the warning to close");
+    },
+  },
+  {
+    name: "timed level: the resume panel waits for its tap through a combo lapse",
+    async run(page) {
+      // Any publish during play closed every panel; the combo lapsing behind
+      // the resume panel closed it and left the clock stopped for the level.
+      await fresh(page, 45);
+      await page.waitFor(`${HOOK}.panel === "timed"`, "the timed warning");
+      await page.tapButton(t("oneHeart.start"));
+      await tapSelector(page, ".coach");
+      await page.waitFor(`document.querySelector(".coach").hidden`, "the coach to go");
+      await tapArrow(page, await page.eval<string>(`${HOOK}.nextMove()`));
+      await setHidden(page, true);
+      await setHidden(page, false);
+      await page.waitFor(`${HOOK}.panel === "resume"`, "the resume panel");
+      await sleep(7_000);
+      expectEqual(await panel(page), "resume", "the resume panel is still up");
+      await page.tapButton(t("resume.button"));
+      await page.waitFor(`!${HOOK}.panel`, "the resume panel to close");
+      const resumed = (await view(page))!.remainingMs!;
+      await page.waitFor(
+        `${HOOK}.view.remainingMs < ${resumed - 500}`,
+        "the clock to run again",
+        8_000,
+      );
     },
   },
   {
