@@ -446,7 +446,7 @@ function adButton(label: string, onClick: () => void): HTMLButtonElement {
   const node = button(label, onClick);
   node.classList.add("is-primary", "is-ad-cta");
   const tag = element("span", "ad-tag");
-  tag.textContent = "AD";
+  tag.textContent = t("ad.tag");
   node.prepend(tag);
   return node;
 }
