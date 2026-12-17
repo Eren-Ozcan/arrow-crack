@@ -263,8 +263,14 @@ export class AudioEngine {
       this.#music?.stop();
       void this.#context?.suspend();
     } else if (response.music === "resume") {
-      void this.#context?.resume();
-      if (this.#musicWanted && this.#settings.music) this.#music?.start();
+      // Focus can come back while the game is in the background (a
+      // notification sound ending); the visibility handler restarts the
+      // music when the player returns, so nothing plays behind another app.
+      const hidden = typeof document !== "undefined" && document.hidden;
+      if (!hidden) {
+        void this.#context?.resume();
+        if (this.#musicWanted && this.#settings.music) this.#music?.start();
+      }
     }
 
     if (response.abandon) {
