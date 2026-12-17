@@ -343,6 +343,8 @@ function start(levelId: number, force = false, board?: LevelDef): void {
   hud.root.hidden = false;
   session = next;
   lastTickSecond = null;
+  lastStatus = null;
+  endHandled = false;
   audio.startMusic();
   next.start();
 
@@ -426,6 +428,9 @@ function watchVisibility(): void {
       return;
     }
     if (session.state.status !== "playing") return;
+    // The start warning is still up and already holds the clock; replacing it
+    // lost its Start handler, which left `waitingToStart` set for the level.
+    if (waitingToStart) return;
 
     modals.show({
       kind: "resume",
@@ -485,9 +490,20 @@ function onMistake(event: "blocked" | "bounced"): void {
 
 /** The last view published, for the events raised outside `onChange`. */
 let lastView: SessionView | null = null;
+/**
+ * The status the last publish carried, and whether its end panel has been
+ * raised. The session publishes for many things that are not a change of
+ * status (a suspend around an ad, the combo running down, the clock's second),
+ * and each of those used to run the end-of-level handling again: a fail was
+ * counted three times per continue, and the win jingle replayed.
+ */
+let lastStatus: SessionView["status"] | null = null;
+let endHandled = false;
 
 function onChange(view: SessionView): void {
   lastView = view;
+  const entered = view.status !== lastStatus;
+  lastStatus = view.status;
   hud?.update(view);
   refreshHint();
   coach?.update(view.coach);
@@ -495,7 +511,13 @@ function onChange(view: SessionView): void {
   tickComboSound(view.comboRemainingMs);
 
   if (view.status === "playing") {
-    if (!waitingToStart) modals.close();
+    // Only coming back to play (a continue, a restart from an end panel)
+    // clears the screen. A panel the player opened over the board — hints,
+    // resume — stays until they answer it.
+    if (entered) {
+      endHandled = false;
+      if (!waitingToStart) modals.close();
+    }
     return;
   }
 
@@ -504,7 +526,8 @@ function onChange(view: SessionView): void {
   // ends on a tap publishes its status twice — once at the tap and once when
   // the animation finishes — and the panel was shown for both of them. The
   // player has not seen the last block come apart at the first one.
-  if (view.busy) return;
+  if (view.busy || endHandled) return;
+  endHandled = true;
 
   if (view.status === "won") {
     onWin(view);
