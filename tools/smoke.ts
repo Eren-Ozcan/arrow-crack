@@ -752,6 +752,15 @@ const CASES: Case[] = [
       // the jingle replayed and the panel restarted its celebration.
       await fresh(page, 9);
       await solve(page);
+      // The buttons hold their place, faint, while the celebration plays, so
+      // the card never shows an empty half.
+      expect(
+        await page.eval<boolean>(`(() => {
+          const node = document.querySelector(".modal-layer .modal-buttons");
+          return !!node && Number(getComputedStyle(node).opacity) > 0 && node.offsetHeight > 0;
+        })()`),
+        "the win buttons are laid out from the first frame",
+      );
       await page.eval(`document.querySelector(".modal-layer .modal").dataset.smoke = "first"`);
       await sleep(7_500);
       expectEqual(await panel(page), "win", "the win panel is still up");
@@ -761,6 +770,12 @@ const CASES: Case[] = [
         ),
         "first",
         "the win panel was not built again",
+      );
+      // The HUD behind the panel shows the score the panel counted up to.
+      expectEqual(
+        await visibleText(page, ".hud-score"),
+        await visibleText(page, ".modal-score"),
+        "HUD score matches the win panel",
       );
     },
   },
