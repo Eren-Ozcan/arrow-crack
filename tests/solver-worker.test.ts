@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createState } from "@/engine/level";
 import { SolverClient } from "@/solver/client";
+import { orderedMove } from "@/solver/ordered";
 import { handle } from "@/solver/worker";
 import type { SolverRequest, SolverResponse } from "@/solver/worker";
 import { ordered } from "./fixtures/levels";
@@ -148,5 +149,31 @@ describe("the solver client", () => {
     expect(await client.isSolvable(state)).toBe(true);
     expect(await client.nextMove(state)).toBeNull();
     client.terminate();
+  });
+
+  it("answers an ordered level itself, without asking the worker", async () => {
+    const worker = new FakeWorker("silent");
+    const postMessage = vi.spyOn(worker, "postMessage");
+    const client = new SolverClient(worker as unknown as Worker);
+    const state = createState({ ...ordered.level, ordered: true });
+
+    expect(await client.isSolvable(state)).toBe(true);
+    expect(await client.nextMove(state)).toBe(state.level.arrows[0]!.id);
+    expect(postMessage).not.toHaveBeenCalled();
+    client.terminate();
+  });
+});
+
+describe("the hint on an ordered level", () => {
+  const state = createState({ ...ordered.level, ordered: true });
+  const [first, second] = state.level.arrows;
+
+  it("skips the arrows that have already left the board", () => {
+    const arrows = state.arrows.filter((arrow) => arrow.id !== first!.id);
+    expect(orderedMove({ ...state, arrows })).toBe(second!.id);
+  });
+
+  it("has nothing to point at once every arrow is gone", () => {
+    expect(orderedMove({ ...state, arrows: [] })).toBeNull();
   });
 });
