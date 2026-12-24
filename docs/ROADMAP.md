@@ -310,6 +310,18 @@ the HUD score lagging the win panel, and music restarting in the background.
 Smoke 35/35 and vitest 351/351 on the build; it was not tried on a device
 before sending.
 
+**Device pass on the Play build of v5, 2026-12-24** (versionCode 5 updated
+from the closed track over v4, save kept; Huawei POT-LX1, Android 10).
+Passed: on a win the buttons sit faint in place from the first frame and the
+HUD score equals the panel's (level 117, 35,400), and the panel was not
+rebuilt in 17 s on it; a fail offers no Skip, the rewarded continue (test ad)
+grants one heart and keeps the board, and a second fail still offers no Skip
+(level 118); levels 117-125 played through; on the blitz level 125 the start
+warning survives the app going to the background, and the Paused panel stays
+up while the combo lapses behind it, then the clock runs again after Resume.
+logcat: no crash, no ANR. Not covered: music after an audio-focus change in
+the background, and the hints panel (the account holds hints).
+
 ---
 
 ## After launch
