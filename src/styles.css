@@ -566,7 +566,7 @@ body {
   background: var(--candy-pale);
 }
 
-/* The line fades in after the count-up, and the buttons arrive last so
+/* The line fades in after the count-up, and the buttons come alive last so
    nobody taps through the celebration by accident (PROGRESSION.md 2.2). */
 .modal-line,
 .modal-badge,
@@ -575,9 +575,15 @@ body {
 }
 
 .modal-line.is-pending,
-.modal-badge.is-pending,
-.modal-buttons.is-pending {
+.modal-badge.is-pending {
   opacity: 0;
+  pointer-events: none;
+}
+
+/* The buttons hold their place from the first frame, faint and dead, so the
+   card never shows an empty half that reads as a broken screen. */
+.modal-buttons.is-pending {
+  opacity: 0.28;
   pointer-events: none;
 }
 
