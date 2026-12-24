@@ -514,7 +514,9 @@ export class GameSession {
       mistakes: this.#state.mistakes,
       status: this.#state.status,
       stars: starsFor(this.#state),
-      score: this.#score.score,
+      // Once won, the HUD shows the score the win panel counts up to, bonus
+      // included, rather than a smaller number behind it.
+      score: this.#state.status === "won" ? this.finalScore : this.#score.score,
       multiplier: this.#score.multiplier,
       gained: this.#gained,
       steppedTo: this.#steppedTo,
