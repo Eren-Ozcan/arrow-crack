@@ -302,6 +302,14 @@ test ad, grants one heart and keeps the board. The test account already owns
 `ADS.md` 1.3 says; the interstitial path has not changed since v3. Not covered:
 pinch zoom (adb sends one finger only) and a new purchase.
 
+**Status 2026-12-24.** versionCode 5 (1.0.2) was sent to the closed test
+track for review. It fixes the win panel replaying when the combo lapsed, a
+continue counting the fail three times (so Skip came after one fail), the
+hints and resume panels closing on their own and leaving the clock stopped,
+the HUD score lagging the win panel, and music restarting in the background.
+Smoke 35/35 and vitest 351/351 on the build; it was not tried on a device
+before sending.
+
 ---
 
 ## After launch
