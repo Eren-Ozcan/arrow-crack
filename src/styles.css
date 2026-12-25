@@ -673,6 +673,11 @@ body {
   display: none;
 }
 
+/* A panel owns the screen: the coach line waits behind it, unseen. */
+.has-modal .coach {
+  visibility: hidden;
+}
+
 .coach-line {
   margin: 0;
   color: #ffffff;

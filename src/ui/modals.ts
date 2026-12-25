@@ -171,6 +171,7 @@ export class Modals {
     this.#kind = null;
     this.root.hidden = true;
     this.root.replaceChildren();
+    this.root.parentElement?.classList.remove("has-modal");
   }
 
   /** A panel that is replaced mid-celebration must not keep animating. */
@@ -302,6 +303,9 @@ export class Modals {
 
     this.root.replaceChildren(card);
     this.root.hidden = false;
+    // A coach line under a panel showed through the scrim below the card;
+    // it waits, hidden, and comes back when the panel goes.
+    this.root.parentElement?.classList.add("has-modal");
     play?.();
   }
 

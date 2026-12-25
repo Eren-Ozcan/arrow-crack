@@ -913,6 +913,23 @@ const CASES: Case[] = [
     },
   },
   {
+    name: "colour-blind nudge on the last heart: the line stays hidden under the fail panel",
+    async run(page) {
+      // On a three-heart board the third wrong-colour tap both raises the
+      // nudge and ends the attempt; the line showed through the scrim below
+      // the fail panel's card.
+      await fresh(page, 118);
+      await misfire(page, 3, "bounced");
+      await page.waitFor(`${HOOK}.panel === "lost"`, "the fail panel");
+      const coach = await page.eval<{ shown: boolean; visible: boolean }>(`(() => {
+        const node = document.querySelector(".coach");
+        return { shown: !node.hidden, visible: !node.hidden && getComputedStyle(node).visibility !== "hidden" };
+      })()`);
+      expect(coach.shown, "the nudge was raised on the losing tap (scenario check)");
+      expect(!coach.visible, "the coach line is not seen under the fail panel");
+    },
+  },
+  {
     name: "reduced motion: the win panel skips the celebration",
     async run(page) {
       await fresh(page);
