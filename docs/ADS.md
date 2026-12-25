@@ -367,7 +367,12 @@ bulk price change. Other countries keep Play's conversion.
 - [x] Rewarded units: **no panel cap** (rule 10 — capped in game).
 - [x] Record the App ID and every unit id in this file (below). Still to do:
       mirror this row into `ADS_POLICY.md` section 3/4.
-- [ ] GDPR message campaign under "Privacy & messaging". Attempted
+- [x] GDPR message campaign under "Privacy & messaging": published
+      2026-12-25 as "Arrow Crack - AB tuzugu mesaji" (English; Consent,
+      Manage options and Do not consent on in every country, Close off;
+      privacy policy `https://yilkgames.com/privacy-policy/`), the same
+      settings as Buzzfield's. Google says it can take an hour to show.
+      Earlier attempt
       2026-09-24: the console's Yayınla/Taslağı kaydet buttons would not
       register the draft as dirty and the message never saved. Likely
       blocked by the app still being in "İnceleme gerekli" (review needed)
