@@ -9,8 +9,9 @@ hitting the wrong color costs a heart, and hearts are all you have.
 **▶ Play it in your browser: <https://eren-ozcan.github.io/arrow-crack/>** — no
 install, no account, progress saved in the browser.
 
-On Android it is not on the Play Store yet. Store title: **Arrow Crack Arrow
-Pop Puzzle**, package `com.yilkgames.arrowcrack`.
+On Android it is in closed testing on Google Play, not publicly available yet.
+Store title: **Arrow Crack Arrow Pop Puzzle**, package
+`com.yilkgames.arrowcrack`.
 
 <p align="center">
   <img src="docs/readme/tutorial.png" alt="Level 5 of the tutorial: three stacked arrows under a layered block, with a coach line explaining the layers" width="240"/>
